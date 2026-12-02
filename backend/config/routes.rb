@@ -3,4 +3,5 @@ Rails.application.routes.draw do
   get "/api/colors", to: "colors#index"
   get "/api/palettes", to: "palettes#index"
   get "/api/palettes/:id", to: "palettes#show"
+  post "/api/auth/google", to: "google_auth#create"
 end

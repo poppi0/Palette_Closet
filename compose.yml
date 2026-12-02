@@ -33,6 +33,7 @@ services:
       DB_HOST: db
       DB_USERNAME: postgres
       DB_PASSWORD: password
+      GOOGLE_CLIENT_ID: ${GOOGLE_CLIENT_ID:-}
 
   frontend:
     build:
