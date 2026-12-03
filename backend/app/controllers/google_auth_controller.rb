@@ -26,9 +26,7 @@ class GoogleAuthController < ApplicationController
   def render_result(result)
     case result
     when User
-      reset_session
-      session[:user_id] = result.id
-      render json: { id: result.id, name: result.name }
+      render_signed_in_user(result)
     when :registration_required
       render json: { registration_required: true }
     when :name_required, :invalid_name
@@ -36,5 +34,11 @@ class GoogleAuthController < ApplicationController
     when :unauthorized
       head :unauthorized
     end
+  end
+
+  def render_signed_in_user(user)
+    reset_session
+    session[:user_id] = user.id
+    render json: { id: user.id, name: user.name }
   end
 end
