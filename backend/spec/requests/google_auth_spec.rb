@@ -1,6 +1,8 @@
 require "rails_helper"
 
 RSpec.describe "POST /api/auth/google", type: :request do
+  let(:frontend_headers) { { "Origin" => "http://localhost:5173" } }
+
   before do
     allow(ENV).to receive(:[]).and_call_original
     allow(ENV).to receive(:[]).with("GOOGLE_CLIENT_ID").and_return("test-client-id")
@@ -8,7 +10,7 @@ RSpec.describe "POST /api/auth/google", type: :request do
 
   it "IDトークンがない場合は401を返し、ユーザーを登録しない" do
     expect do
-      post "/api/auth/google", params: {}, as: :json
+      post "/api/auth/google", params: {}, headers: frontend_headers, as: :json
     end.not_to change(User, :count)
 
     expect(response).to have_http_status(:unauthorized)
@@ -20,7 +22,7 @@ RSpec.describe "POST /api/auth/google", type: :request do
       .and_return({ "sub" => "first-time-user", "exp" => 1.hour.from_now.to_i })
 
     expect do
-      post "/api/auth/google", params: { id_token: "test-token" }, as: :json
+      post "/api/auth/google", params: { id_token: "test-token" }, headers: frontend_headers, as: :json
     end.not_to change(User, :count)
 
     expect(response).to have_http_status(:ok)
@@ -33,7 +35,7 @@ RSpec.describe "POST /api/auth/google", type: :request do
       .and_return({ "sub" => "returning-user", "exp" => 1.hour.from_now.to_i })
 
     expect do
-      post "/api/auth/google", params: { id_token: "test-token", name: "そら" }, as: :json
+      post "/api/auth/google", params: { id_token: "test-token", name: "そら" }, headers: frontend_headers, as: :json
     end.to change(User, :count).by(1)
 
     expect(response).to have_http_status(:ok)
@@ -42,7 +44,7 @@ RSpec.describe "POST /api/auth/google", type: :request do
     expect(response.parsed_body).to eq("id" => user.id, "name" => "そら")
 
     expect do
-      post "/api/auth/google", params: { id_token: "test-token" }, as: :json
+      post "/api/auth/google", params: { id_token: "test-token" }, headers: frontend_headers, as: :json
     end.not_to change(User, :count)
 
     expect(response).to have_http_status(:ok)
@@ -71,7 +73,7 @@ RSpec.describe "POST /api/auth/google", type: :request do
 
     def post_token(token_claims, key: signing_key)
       token = JWT.encode(token_claims, key, "RS256", kid: "test-key")
-      post "/api/auth/google", params: { id_token: token, name: "そら" }, as: :json
+      post "/api/auth/google", params: { id_token: token, name: "そら" }, headers: frontend_headers, as: :json
     end
 
     it "正しいトークンならユーザーを登録する" do

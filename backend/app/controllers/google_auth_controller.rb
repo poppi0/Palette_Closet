@@ -26,6 +26,8 @@ class GoogleAuthController < ApplicationController
   def render_result(result)
     case result
     when User
+      reset_session
+      session[:user_id] = result.id
       render json: { id: result.id, name: result.name }
     when :registration_required
       render json: { registration_required: true }
