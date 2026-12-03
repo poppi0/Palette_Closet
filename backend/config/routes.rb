@@ -4,4 +4,6 @@ Rails.application.routes.draw do
   get "/api/palettes", to: "palettes#index"
   get "/api/palettes/:id", to: "palettes#show"
   post "/api/auth/google", to: "google_auth#create"
+  get "/api/session", to: "sessions#show"
+  delete "/api/session", to: "sessions#destroy"
 end
