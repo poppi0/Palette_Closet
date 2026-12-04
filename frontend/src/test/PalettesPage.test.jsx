@@ -58,11 +58,13 @@ test('URLの色IDで取得し、届いた順に配色の3色と比率を表示�
   const links = await within(list).findAllByRole('link')
 
   const fetchMock = vi.mocked(globalThis.fetch)
-  expect(fetchMock).toHaveBeenCalled()
-  const [requestedUrl] = fetchMock.mock.calls[0]
-  const url = new URL(requestedUrl, 'http://localhost:3000')
-  expect(url.pathname).toBe('/api/palettes')
-  expect(url.searchParams.get('color_id')).toBe('12')
+  const requestedUrls = fetchMock.mock.calls.map((call) => {
+    const requestedUrl = call[0]
+    return new URL(requestedUrl, 'http://localhost:3000')
+  })
+  const palettesUrl = requestedUrls.find((url) => url.pathname === '/api/palettes')
+  expect(palettesUrl).toBeDefined()
+  expect(palettesUrl.searchParams.get('color_id')).toBe('12')
 
   expect(links.map((link) => link.getAttribute('href')))
     .toEqual([
