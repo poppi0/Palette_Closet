@@ -1,0 +1,65 @@
+import { render, screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { createMemoryRouter } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
+import { afterEach, expect, test, vi } from 'vitest'
+import { LoginPage } from '../login/LoginPage'
+import { PaletteShowPage } from '../palette-show/PaletteShowPage'
+
+afterEach(() => {
+  vi.restoreAllMocks()
+})
+
+test('ログインをキャンセルすると同じ配色詳細に戻り、検索した色の一覧へ戻れる', async () => {
+  const user = userEvent.setup()
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    const path = new URL(url, 'http://localhost:3000').pathname
+
+    if (path === '/api/session') {
+      return { ok: false, status: 401 }
+    }
+
+    if (path === '/api/palettes/42') {
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({
+          id: 42,
+          base_color: { name: '赤', hex_code: '#FF0000' },
+          base_ratio: 55,
+          sub_color: { name: '青', hex_code: '#0000FF' },
+          sub_ratio: 30,
+          accent_color: { name: '白', hex_code: '#FFFFFF' },
+          accent_ratio: 15,
+        }),
+      }
+    }
+
+    throw new Error(`想定外の通信先です ${path}`)
+  })
+
+  const router = createMemoryRouter(
+    [
+      { path: '/palettes/:id', element: <PaletteShowPage /> },
+      { path: '/login', element: <LoginPage /> },
+      { path: '/palettes', element: <h1>配色一覧</h1> },
+    ],
+    { initialEntries: ['/palettes/42?color_id=12'] },
+  )
+
+  render(<RouterProvider router={router} />)
+
+  const loginButton = await screen.findByRole('button', { name: 'ログイン' })
+  await user.click(loginButton)
+  expect(router.state.location.pathname).toBe('/login')
+
+  const cancelButton = await screen.findByRole('button', { name: 'キャンセル' })
+  await user.click(cancelButton)
+  expect(router.state.location.pathname).toBe('/palettes/42')
+  expect(router.state.location.search).toBe('?color_id=12')
+
+  const backLink = await screen.findByRole('link', { name: '一覧に戻る' })
+  await user.click(backLink)
+  expect(screen.getByRole('heading', { name: '配色一覧' })).toBeVisible()
+  expect(router.state.location.search).toBe('?color_id=12')
+})
