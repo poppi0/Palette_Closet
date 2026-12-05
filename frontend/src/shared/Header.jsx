@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useNavigate } from "react-router";
+import { Link, useMatch, useNavigate } from "react-router";
 import styles from "./Header.module.css";
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
@@ -7,6 +7,7 @@ const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
 export const Header = () => {
     const [isLoggedIn, setIsLoggedIn] = useState(null);
     const navigate = useNavigate();
+    const isLoginPage = useMatch("/login") !== null;
 
     useEffect(() => {
         let ignore = false;
@@ -59,7 +60,12 @@ export const Header = () => {
     return (
         <header className={styles.header}>
             <Link to="/" className={styles.logo}>Palette Closet</Link>
-            {isLoggedIn !== null && (
+            {isLoginPage && (
+                <button type="button" onClick={() => navigate(-1)}>
+                    キャンセル
+                </button>
+            )}
+            {!isLoginPage && isLoggedIn !== null && (
                 <button type="button" onClick={handleClick}>
                     {isLoggedIn ? "ログアウト" : "ログイン"}
                 </button>
