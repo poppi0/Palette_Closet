@@ -4,6 +4,7 @@ import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { LoginPage } from '../login/LoginPage'
+import { RegisterPage } from '../login/RegisterPage'
 import { PaletteShowPage } from '../palette-show/PaletteShowPage'
 
 afterEach(() => {
@@ -62,4 +63,26 @@ test('ログインをキャンセルすると同じ配色詳細に戻り、検�
   await user.click(backLink)
   expect(screen.getByRole('heading', { name: '配色一覧' })).toBeVisible()
   expect(router.state.location.search).toBe('?color_id=12')
+})
+
+test('登録ページでキャンセルすると、1つ前のログインページに戻る', async () => {
+  const user = userEvent.setup()
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 401 })
+
+  const router = createMemoryRouter(
+    [
+      { path: '/login', element: <LoginPage /> },
+      { path: '/register', element: <RegisterPage /> },
+    ],
+    { initialEntries: ['/login', '/register'] },
+  )
+
+  render(<RouterProvider router={router} />)
+
+  const cancelButton = screen.getByRole('button', { name: 'キャンセル' })
+  await user.click(cancelButton)
+
+  expect(router.state.historyAction).toBe('POP')
+  expect(router.state.location.pathname).toBe('/login')
+  expect(screen.getByRole('heading', { name: 'ログイン' })).toBeVisible()
 })

@@ -1,7 +1,9 @@
 import { act, render, screen, within } from '@testing-library/react'
-import { MemoryRouter, Route, Routes } from 'react-router'
+import { createMemoryRouter, MemoryRouter, Route, Routes } from 'react-router'
+import { RouterProvider } from 'react-router/dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { LoginPage } from '../login/LoginPage'
+import { RegisterPage } from '../login/RegisterPage'
 import { signInWithGoogle } from '../login/signInWithGoogle'
 
 vi.mock('../login/signInWithGoogle', () => ({
@@ -64,7 +66,7 @@ test('登録済みのユーザーはログイン成功後にトップに進む',
   expect(screen.getByRole('heading', { name: 'トップ' })).toBeVisible()
 })
 
-test('初回登録が必要なとき、名前の入力欄が表示される', async () => {
+test('初回登録が必要なとき、登録ページに進んで名前の入力欄が表示される', async () => {
   const initialize = vi.fn()
   vi.stubGlobal('google', {
     accounts: { id: { initialize, renderButton: vi.fn() } },
@@ -72,14 +74,15 @@ test('初回登録が必要なとき、名前の入力欄が表示される', as
   vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 401 })
   signInWithGoogle.mockResolvedValueOnce({ registration_required: true })
 
-  render(
-    <MemoryRouter initialEntries={['/login']}>
-      <Routes>
-        <Route path="/login" element={<LoginPage />} />
-        <Route path="/" element={<h1>トップ</h1>} />
-      </Routes>
-    </MemoryRouter>
+  const router = createMemoryRouter(
+    [
+      { path: '/login', element: <LoginPage /> },
+      { path: '/register', element: <RegisterPage /> },
+    ],
+    { initialEntries: ['/login'] },
   )
+
+  render(<RouterProvider router={router} />)
 
   expect(screen.queryByRole('textbox', { name: '名前' })).not.toBeInTheDocument()
 
@@ -90,6 +93,8 @@ test('初回登録が必要なとき、名前の入力欄が表示される', as
     await callback({ credential: 'test-id-token' })
   })
 
+  expect(router.state.location.pathname).toBe('/register')
+  expect(screen.queryByRole('heading', { name: 'ログイン' })).not.toBeInTheDocument()
   expect(screen.getByRole('textbox', { name: '名前' })).toBeVisible()
 })
 
