@@ -1,4 +1,5 @@
 import { act, render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, MemoryRouter, Route, Routes } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, expect, test, vi } from 'vitest'
@@ -11,6 +12,7 @@ vi.mock('../login/signInWithGoogle', () => ({
 }))
 
 afterEach(() => {
+  signInWithGoogle.mockReset()
   vi.restoreAllMocks()
   vi.unstubAllGlobals()
 })
@@ -66,18 +68,23 @@ test('登録済みのユーザーはログイン成功後にトップに進む',
   expect(screen.getByRole('heading', { name: 'トップ' })).toBeVisible()
 })
 
-test('初回登録が必要なとき、登録ページに進んで名前の入力欄が表示される', async () => {
+test('初回ユーザーは登録ページで名前を登録するとトップに進む', async () => {
+  const user = userEvent.setup()
   const initialize = vi.fn()
   vi.stubGlobal('google', {
     accounts: { id: { initialize, renderButton: vi.fn() } },
   })
   vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 401 })
-  signInWithGoogle.mockResolvedValueOnce({ registration_required: true })
+  const registration = Promise.withResolvers()
+  signInWithGoogle
+    .mockResolvedValueOnce({ registration_required: true })
+    .mockReturnValueOnce(registration.promise)
 
   const router = createMemoryRouter(
     [
       { path: '/login', element: <LoginPage /> },
       { path: '/register', element: <RegisterPage /> },
+      { path: '/', element: <h1>トップ</h1> },
     ],
     { initialEntries: ['/login'] },
   )
@@ -94,8 +101,22 @@ test('初回登録が必要なとき、登録ページに進んで名前の入�
   })
 
   expect(router.state.location.pathname).toBe('/register')
+  expect(router.state.historyAction).toBe('PUSH')
   expect(screen.queryByRole('heading', { name: 'ログイン' })).not.toBeInTheDocument()
-  expect(screen.getByRole('textbox', { name: '名前' })).toBeVisible()
+  const nameInput = screen.getByRole('textbox', { name: '名前' })
+  expect(nameInput).toBeVisible()
+
+  await user.type(nameInput, 'そら')
+  await user.click(screen.getByRole('button', { name: '登録' }))
+
+  expect(signInWithGoogle).toHaveBeenLastCalledWith('test-id-token', 'そら')
+  expect(router.state.location.pathname).toBe('/register')
+
+  await act(async () => {
+    registration.resolve({ id: 1, name: 'そら' })
+  })
+
+  expect(await screen.findByRole('heading', { name: 'トップ' })).toBeVisible()
 })
 
 test('ログインに失敗したら、ログイン画面にエラーが表示される', async () => {

@@ -24,3 +24,19 @@ test('GoogleのIDトークンをRailsのログインAPIに送る', async () => {
   expect(new Headers(options.headers).get('Content-Type')).toBe('application/json')
   expect(JSON.parse(options.body)).toEqual({ id_token: 'test-id-token' })
 })
+
+test('初回登録ではGoogleのIDトークンと名前をRailsに送る', async () => {
+  const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => ({ id: 1, name: 'そら' }),
+  })
+
+  await signInWithGoogle('test-id-token', 'そら')
+
+  const [, options] = fetchMock.mock.calls[0]
+  expect(JSON.parse(options.body)).toEqual({
+    id_token: 'test-id-token',
+    name: 'そら',
+  })
+})
