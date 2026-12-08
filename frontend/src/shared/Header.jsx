@@ -8,6 +8,8 @@ export const Header = () => {
     const [isLoggedIn, setIsLoggedIn] = useState(null);
     const navigate = useNavigate();
     const isLoginPage = useMatch("/login") !== null;
+    const isRegisterPage = useMatch("/register") !== null;
+    const showCancel = isLoginPage || isRegisterPage;
 
     useEffect(() => {
         let ignore = false;
@@ -60,12 +62,12 @@ export const Header = () => {
     return (
         <header className={styles.header}>
             <Link to="/" className={styles.logo}>Palette Closet</Link>
-            {isLoginPage && (
+            {showCancel && (
                 <button type="button" onClick={() => navigate(-1)}>
                     キャンセル
                 </button>
             )}
-            {!isLoginPage && isLoggedIn !== null && (
+            {!showCancel && isLoggedIn !== null && (
                 <button type="button" onClick={handleClick}>
                     {isLoggedIn ? "ログアウト" : "ログイン"}
                 </button>
