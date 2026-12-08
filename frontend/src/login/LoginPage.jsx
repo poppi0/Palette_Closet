@@ -1,9 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Header } from "../shared/Header.jsx";
 import { signInWithGoogle } from "./signInWithGoogle.js";
 
-function initializeGoogleLogin(onCredential) {
+function initializeGoogleLogin(onCredential, onReady) {
     const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
     if (!clientId) return;
 
@@ -12,6 +12,7 @@ function initializeGoogleLogin(onCredential) {
             client_id: clientId,
             callback: onCredential,
         });
+        onReady();
     }
 
     if (window.google?.accounts?.id) {
@@ -26,6 +27,8 @@ function initializeGoogleLogin(onCredential) {
 
 export const LoginPage = () => {
     const navigate = useNavigate();
+    const buttonContainer = useRef(null);
+    const [buttonReady, setButtonReady] = useState(false);
     const [loginFailed, setLoginFailed] = useState(false);
 
     useEffect(() => {
@@ -43,10 +46,21 @@ export const LoginPage = () => {
             }
         }
 
-        const stopWaiting = initializeGoogleLogin(handleGoogleLogin);
+        const container = buttonContainer.current;
+        function showGoogleButton() {
+            window.google.accounts.id.renderButton(container, {
+                type: "standard",
+                text: "signin_with",
+                locale: "ja",
+            });
+            setButtonReady(true);
+        }
+
+        const stopWaiting = initializeGoogleLogin(handleGoogleLogin, showGoogleButton);
         return () => {
             active = false;
             stopWaiting?.();
+            container.replaceChildren();
         };
     }, [navigate]);
 
@@ -55,7 +69,8 @@ export const LoginPage = () => {
             <Header />
             <main>
                 <h1>ログイン</h1>
-                <button type="button" disabled>Googleでログイン</button>
+                <div ref={buttonContainer} />
+                {!buttonReady && <button type="button" disabled>Googleでログイン</button>}
                 {loginFailed && <p role="alert">ログインに失敗しました</p>}
             </main>
         </>
