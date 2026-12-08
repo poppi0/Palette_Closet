@@ -40,7 +40,13 @@ export const LoginPage = () => {
 
             try {
                 const user = await signInWithGoogle(response.credential);
-                if (active && user.id) navigate("/");
+                if (!active) return;
+
+                if (user.registration_required) {
+                    navigate("/register");
+                } else if (user.id) {
+                    navigate("/");
+                }
             } catch {
                 if (active) setLoginFailed(true);
             }
