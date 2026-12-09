@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { Header } from "../shared/Header.jsx";
 import { signInWithGoogle } from "./signInWithGoogle.js";
+import styles from "./LoginPage.module.css";
 
 function initializeGoogleLogin(onCredential, onReady) {
     const clientId = import.meta.env.VITE_GOOGLE_CLIENT_ID;
@@ -73,11 +74,18 @@ export const LoginPage = () => {
     return (
         <>
             <Header />
-            <main>
-                <h1>ログイン</h1>
-                <div ref={buttonContainer} />
-                {!buttonReady && <button type="button" disabled>Googleでログイン</button>}
-                {loginFailed && <p role="alert">ログインに失敗しました</p>}
+            <main className={styles.page}>
+                <div className={styles.card}>
+                    <h1>ログイン</h1>
+                    <p>
+                        Googleアカウントでログインしてください。
+                        <br />
+                        初めてご利用の方は、ログイン後に自動で初回登録画面に進みます。
+                    </p>
+                    <div ref={buttonContainer} />
+                    {!buttonReady && <button type="button" disabled>Googleでログイン</button>}
+                    {loginFailed && <p role="alert">ログインに失敗しました</p>}
+                </div>
             </main>
         </>
     );
