@@ -14,12 +14,10 @@ Rails.application.config.middleware.insert_before 0, Rack::Cors do
         resource "/api/palettes/*", headers: :any, methods: [ :get ]
     end
 
-    # 開発用のReactから、ログイン関連のAPIにCookie付きでアクセスできるようにする
-    if Rails.env.development?
-        allow do
-            origins "http://localhost:5173"
-            resource "/api/auth/google", headers: [ "Content-Type" ], methods: [ :post ], credentials: true
-            resource "/api/session", methods: [ :get, :delete ], credentials: true
-        end
+    # Reactから、ログイン関連のAPIにCookie付きでアクセスできるようにする
+    allow do
+        origins Rails.env.production? ? "https://palette-closet.onrender.com" : "http://localhost:5173"
+        resource "/api/auth/google", headers: [ "Content-Type" ], methods: [ :post ], credentials: true
+        resource "/api/session", methods: [ :get, :delete ], credentials: true
     end
 end
