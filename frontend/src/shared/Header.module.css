@@ -6,10 +6,23 @@
     align-items: center;
     justify-content: space-between;
     gap: 1.5rem;
-    padding: 2.5rem 3rem;
+    padding: 2.25rem 3rem;
     border-bottom: 1px solid #dedfdb;
     background: #fff;
     color: #53645d;
+    font-family: Arial, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+}
+
+.header > button {
+    min-height: 2.75rem;
+    padding: 0.5rem 1.25rem;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    background: #fff;
+    color: #202221;
+    font: inherit;
+    font-size: 1rem;
+    cursor: pointer;
 }
 
 .logo {

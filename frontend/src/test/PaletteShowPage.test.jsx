@@ -69,12 +69,12 @@ test('URLの配色IDで取得し、3色の役割と割合を表示する', async
   ).toBeVisible()
 
   const fetchMock = vi.mocked(globalThis.fetch)
-  expect(fetchMock).toHaveBeenCalled()
+  const requestedPaths = fetchMock.mock.calls.map((call) => {
+    const requestedUrl = call[0]
+    return new URL(requestedUrl, 'http://localhost:3000').pathname
+  })
 
-  const [requestedUrl] = fetchMock.mock.calls[0]
-  const url = new URL(requestedUrl, 'http://localhost:3000')
-
-  expect(url.pathname).toBe('/api/palettes/42')
+  expect(requestedPaths).toContain('/api/palettes/42')
 })
 
 test('一覧に戻ると、検索した色のIDを維持している', async () => {
