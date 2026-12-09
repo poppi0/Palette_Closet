@@ -26,7 +26,7 @@ function initializeGoogleLogin(onCredential, onReady) {
     return () => script?.removeEventListener("load", initialize);
 }
 
-export const LoginPage = () => {
+export const LoginPage = ({ onRegistrationRequired }) => {
     const navigate = useNavigate();
     const buttonContainer = useRef(null);
     const [buttonReady, setButtonReady] = useState(false);
@@ -44,6 +44,7 @@ export const LoginPage = () => {
                 if (!active) return;
 
                 if (user.registration_required) {
+                    onRegistrationRequired(response.credential);
                     navigate("/register");
                 } else if (user.id) {
                     navigate("/");
@@ -69,7 +70,7 @@ export const LoginPage = () => {
             stopWaiting?.();
             container.replaceChildren();
         };
-    }, [navigate]);
+    }, [navigate, onRegistrationRequired]);
 
     return (
         <>

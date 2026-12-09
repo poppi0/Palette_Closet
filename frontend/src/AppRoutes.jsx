@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Route, Routes } from "react-router";
+import { Navigate, Route, Routes } from "react-router";
 import { App } from "./top/App.jsx";
 import { LoginPage } from "./login/LoginPage.jsx";
 import { RegisterPage } from "./login/RegisterPage.jsx";
@@ -18,7 +18,10 @@ export const AppRoutes = () => {
         <Routes>
             <Route path="/" element={<App />} />
             <Route path="/login" element={<LoginPage onRegistrationRequired={setIdToken} />} />
-            <Route path="/register" element={<RegisterPage onRegister={handleRegister} />} />
+            <Route
+                path="/register"
+                element={idToken ? <RegisterPage onRegister={handleRegister} /> : <Navigate to="/login" replace />}
+            />
             <Route path="/palettes" element={<PalettesPage />} />
             <Route path="/palettes/:id" element={<PaletteShowPage />} />
         </Routes>
