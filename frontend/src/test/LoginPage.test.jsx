@@ -145,3 +145,19 @@ test('ログインに失敗したら、ログイン画面にエラーが表示�
   expect(alert).toBeVisible()
   expect(alert).toHaveTextContent('ログインに失敗しました')
 })
+
+test('トークンがないまま登録ページを開くと、ログインページに移る', () => {
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 401 })
+
+  const router = createMemoryRouter(
+    [{ path: '*', element: <AppRoutes /> }],
+    { initialEntries: ['/register'] },
+  )
+
+  render(<RouterProvider router={router} />)
+
+  expect(router.state.location.pathname).toBe('/login')
+  expect(router.state.historyAction).toBe('REPLACE')
+  expect(screen.getByRole('heading', { name: 'ログイン' })).toBeVisible()
+  expect(screen.queryByRole('textbox', { name: '名前' })).not.toBeInTheDocument()
+})

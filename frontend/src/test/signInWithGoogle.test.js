@@ -40,3 +40,16 @@ test('初回登録ではGoogleのIDトークンと名前をRailsに送る', asyn
     name: 'そら',
   })
 })
+
+test('Railsが422を返したら、エラーコードをerror.codeに入れて投げる', async () => {
+  vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+    ok: false,
+    status: 422,
+    json: async () => ({ code: 'name_required' }),
+  })
+
+  await expect(signInWithGoogle('test-id-token', '')).rejects.toMatchObject({
+    status: 422,
+    code: 'name_required',
+  })
+})

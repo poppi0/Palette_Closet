@@ -13,7 +13,10 @@ test('名前が未入力なら理由が表示され、名前を入力して再�
   vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 401 })
 
   const onRegister = vi.fn()
-    .mockRejectedValueOnce(new Error('名前を入力してください'))
+    .mockRejectedValueOnce(Object.assign(new Error('Google認証のリクエストに失敗しました (422)'), {
+      status: 422,
+      code: 'name_required',
+    }))
     .mockResolvedValueOnce({ id: 1, name: 'そら' })
 
   render(
