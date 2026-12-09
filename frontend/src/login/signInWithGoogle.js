@@ -9,7 +9,15 @@ export async function signInWithGoogle(idToken, name) {
     });
 
     if (!response.ok) {
-        throw new Error(`ログインに失敗しました (${response.status})`);
+        const error = new Error(`Google認証のリクエストに失敗しました (${response.status})`);
+        error.status = response.status;
+
+        if (response.status === 422) {
+            const body = await response.json().catch(() => null);
+            error.code = body?.code;
+        }
+
+        throw error;
     }
 
     return response.json();
