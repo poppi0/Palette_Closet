@@ -4,8 +4,8 @@ import { createMemoryRouter, MemoryRouter, Route, Routes } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { LoginPage } from '../login/LoginPage'
-import { RegisterPage } from '../login/RegisterPage'
 import { signInWithGoogle } from '../login/signInWithGoogle'
+import { AppRoutes } from '../AppRoutes'
 
 vi.mock('../login/signInWithGoogle', () => ({
   signInWithGoogle: vi.fn(),
@@ -81,11 +81,7 @@ test('初回ユーザーは登録ページで名前を登録するとトップ�
     .mockReturnValueOnce(registration.promise)
 
   const router = createMemoryRouter(
-    [
-      { path: '/login', element: <LoginPage /> },
-      { path: '/register', element: <RegisterPage /> },
-      { path: '/', element: <h1>トップ</h1> },
-    ],
+    [{ path: '*', element: <AppRoutes /> }],
     { initialEntries: ['/login'] },
   )
 
@@ -116,7 +112,7 @@ test('初回ユーザーは登録ページで名前を登録するとトップ�
     registration.resolve({ id: 1, name: 'そら' })
   })
 
-  expect(await screen.findByRole('heading', { name: 'トップ' })).toBeVisible()
+  expect(await screen.findByRole('heading', { name: '服に近い色を選ぶ' })).toBeVisible()
 })
 
 test('ログインに失敗したら、ログイン画面にエラーが表示される', async () => {
