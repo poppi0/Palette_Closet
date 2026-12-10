@@ -1,0 +1,2 @@
+# compose.yml が読み込むローカル用の環境変数（GOOGLE_CLIENT_IDなど）
+/.env
