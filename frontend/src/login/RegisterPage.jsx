@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { Header } from "../shared/Header.jsx";
+import styles from "./RegisterPage.module.css";
 
 function getRegistrationErrorMessage(error) {
     if (error.code === "name_required") {
@@ -51,18 +52,21 @@ export const RegisterPage = ({ onRegister }) => {
     return (
         <>
             <Header />
-            <main>
-                <h1>初回登録</h1>
-                <form onSubmit={handleSubmit}>
-                    <label>
-                        名前
-                        <input type="text" name="name" />
-                    </label>
-                    <button type="submit" disabled={isSubmitting}>
-                        登録
-                    </button>
-                    {errorMessage && <p role="alert">{errorMessage}</p>}
-                </form>
+            <main className={styles.page}>
+                <div className={styles.card}>
+                    <h1>初回登録</h1>
+                    <p>アプリで使用する名前を入力してください。</p>
+                    <form className={styles.form} onSubmit={handleSubmit}>
+                        <label className={styles.field}>
+                            名前
+                            <input type="text" name="name" />
+                        </label>
+                        <button type="submit" className={styles.submit} disabled={isSubmitting}>
+                            登録
+                        </button>
+                        {errorMessage && <p role="alert">{errorMessage}</p>}
+                    </form>
+                </div>
             </main>
         </>
     );
