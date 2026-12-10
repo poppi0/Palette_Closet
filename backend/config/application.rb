@@ -30,7 +30,10 @@ module App
     config.api_only = true
 
     config.session_store :cookie_store, key: "_palette_closet_session",
-                                        httponly: true, same_site: :lax, secure: Rails.env.production?
+                                        httponly: true,
+                                        # 本番はフロントとAPIが別サイト扱い（onrender.com）なので、別サイトからのfetchにもCookieを付ける
+                                        same_site: Rails.env.production? ? :none : :lax,
+                                        secure: Rails.env.production?
 
     config.middleware.use ActionDispatch::Cookies
     config.middleware.use config.session_store, config.session_options
