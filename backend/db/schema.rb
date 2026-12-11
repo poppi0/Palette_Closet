@@ -10,7 +10,7 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_01_091446) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_10_110351) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
 
@@ -22,6 +22,15 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_091446) do
     t.datetime "updated_at", null: false
     t.index ["hex_code"], name: "index_colors_on_hex_code", unique: true
     t.index ["tone_id"], name: "index_colors_on_tone_id"
+  end
+
+  create_table "favorites", force: :cascade do |t|
+    t.bigint "user_id", null: false
+    t.integer "palette_id", null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["palette_id"], name: "index_favorites_on_palette_id"
+    t.index ["user_id", "palette_id"], name: "index_favorites_on_user_id_and_palette_id", unique: true
   end
 
   create_table "palettes", id: :serial, force: :cascade do |t|
@@ -54,6 +63,8 @@ ActiveRecord::Schema[8.1].define(version: 2026_12_01_091446) do
   end
 
   add_foreign_key "colors", "tones"
+  add_foreign_key "favorites", "palettes", on_delete: :cascade
+  add_foreign_key "favorites", "users", on_delete: :cascade
   add_foreign_key "palettes", "colors", column: "accent_color_id"
   add_foreign_key "palettes", "colors", column: "base_color_id"
   add_foreign_key "palettes", "colors", column: "sub_color_id"
