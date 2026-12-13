@@ -26,7 +26,13 @@ class PalettesController < ApplicationController
 
     return head :not_found if palette.nil?
 
-    render json: palette_data(palette)
+    favorited = false
+
+    if current_user
+      favorited = current_user.favorites.exists?(palette_id: palette.id)
+    end
+
+    render json: palette_data(palette).merge(favorited: favorited)
   end
 
   private
