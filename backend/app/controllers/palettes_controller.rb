@@ -11,7 +11,21 @@ class PalettesController < ApplicationController
     return head :not_found if selected_color.nil?
 
     palettes = Palette.search_by_color(selected_color)
-    render json: palettes.map { |palette| palette_data(palette) }
+
+    favorite_palette_ids = Set.new
+
+    if current_user
+      palette_ids = palettes.map { |palette| palette.id }
+
+      favorite_palette_ids = current_user.favorites
+                                         .where(palette_id: palette_ids)
+                                         .pluck(:palette_id)
+                                         .to_set
+    end
+
+    render json: palettes.map { |palette|
+      palette_data(palette).merge(favorited: favorite_palette_ids.include?(palette.id))
+    }
   end
 
   def show
