@@ -40,6 +40,13 @@
     border-radius: 14px;
 }
 
+.ratioHeader {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 1rem;
+}
+
 .ratioPanel h2 {
     margin: 0;
     color: #53645d;

@@ -3,6 +3,7 @@ import { useParams, useSearchParams } from "react-router";
 import { Header } from "../shared/Header.jsx";
 import { Footer } from "../shared/Footer.jsx";
 import { BackLink } from "../shared/BackLink.jsx";
+import { FavoriteButton } from "../shared/FavoriteButton.jsx";
 import styles from "./PaletteShowPage.module.css";
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
@@ -115,7 +116,10 @@ export const PaletteShowPage = () => {
 
                     <div className={styles.detailsColumn}>
                         <section className={styles.ratioPanel} aria-labelledby="ratio-heading">
-                            <h2 id="ratio-heading">色を使う面積の目安</h2>
+                            <div className={styles.ratioHeader}>
+                                <h2 id="ratio-heading">色を使う面積の目安</h2>
+                                <FavoriteButton />
+                            </div>
 
                             <div className={styles.legend}>
                                 <div className={styles.colorGroup} role="group" aria-label="Base">
