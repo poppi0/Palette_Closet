@@ -1,13 +1,16 @@
-import { render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { PalettesPage } from '../palettes/PalettesPage'
 
+const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
+
 const palettes = [
   {
     id: 42,
+    favorited: false,
     base_color: { name: 'ライトオレンジ', hex_code: '#E4C6A6' },
     base_ratio: 55,
     sub_color: { name: 'ライトオレンジ', hex_code: '#E6CD8C' },
@@ -17,6 +20,7 @@ const palettes = [
   },
   {
     id: 7,
+    favorited: true,
     base_color: { name: 'ライトオレンジ', hex_code: '#E1B985' },
     base_ratio: 60,
     sub_color: { name: 'ブライトイエロー', hex_code: '#FDD23E' },
@@ -43,6 +47,7 @@ function renderPalettesPage() {
     [
       { path: '/palettes', element: <PalettesPage /> },
       { path: '/palettes/:id', element: <h1>配色詳細</h1> },
+      { path: '/login', element: <h1>ログイン</h1> },
     ],
     { initialEntries: ['/palettes?color_id=12'] },
   )
@@ -58,13 +63,10 @@ test('URLの色IDで取得し、届いた順に配色の3色と比率を表示�
   const links = await within(list).findAllByRole('link')
 
   const fetchMock = vi.mocked(globalThis.fetch)
-  const requestedUrls = fetchMock.mock.calls.map((call) => {
-    const requestedUrl = call[0]
-    return new URL(requestedUrl, 'http://localhost:3000')
-  })
-  const palettesUrl = requestedUrls.find((url) => url.pathname === '/api/palettes')
-  expect(palettesUrl).toBeDefined()
-  expect(palettesUrl.searchParams.get('color_id')).toBe('12')
+  expect(fetchMock).toHaveBeenCalledWith(
+    `${apiUrl}/api/palettes?color_id=12`,
+    expect.objectContaining({ credentials: 'include' }),
+  )
 
   expect(links.map((link) => link.getAttribute('href')))
     .toEqual([
@@ -138,4 +140,353 @@ test('通信に失敗したら取得エラーを案内する', async () => {
   renderPalettesPage()
 
   expect(await screen.findByText('配色を取得できませんでした。')).toBeVisible()
+})
+
+test('お気に入りの登録状態に応じてハートを表示する', async () => {
+  renderPalettesPage()
+
+  const list = await screen.findByRole('list', { name: '配色一覧' })
+  const cards = within(list).getAllByRole('listitem')
+
+  const registerButton = within(cards[0]).getByRole('button', {
+    name: 'お気に入り登録',
+  })
+  const removeButton = within(cards[1]).getByRole('button', {
+    name: 'お気に入り解除',
+  })
+
+  expect(registerButton).toBeVisible()
+  expect(removeButton).toBeVisible()
+})
+
+test('ハートを押すとお気に入りに登録できる', async () => {
+  const user = userEvent.setup()
+  const router = renderPalettesPage()
+
+  const list = await screen.findByRole('list', { name: '配色一覧' })
+  const cards = within(list).getAllByRole('listitem')
+
+  const registerButton = within(cards[0]).getByRole('button', {
+    name: 'お気に入り登録',
+  })
+
+  const fetchMock = vi.mocked(globalThis.fetch)
+
+  fetchMock.mockResolvedValueOnce({
+    ok: true,
+    status: 204,
+  })
+
+  await user.click(registerButton)
+
+  expect(fetchMock).toHaveBeenCalledWith(
+    `${apiUrl}/api/favorite`,
+    expect.objectContaining({
+      method: 'POST',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ palette_id: 42 }),
+    }),
+  )
+
+  const removeButton = await within(cards[0]).findByRole('button', {
+    name: 'お気に入り解除',
+  })
+
+  expect(removeButton).toBeVisible()
+  expect(router.state.location.pathname).toBe('/palettes')
+  expect(router.state.location.search).toBe('?color_id=12')
+})
+
+test('ハートを押すとお気に入りを解除できる', async () => {
+  const user = userEvent.setup()
+  const router = renderPalettesPage()
+
+  const list = await screen.findByRole('list', { name: '配色一覧' })
+  const cards = within(list).getAllByRole('listitem')
+
+  const removeButton = within(cards[1]).getByRole('button', {
+    name: 'お気に入り解除',
+  })
+
+  const fetchMock = vi.mocked(globalThis.fetch)
+
+  fetchMock.mockResolvedValueOnce({
+    ok: true,
+    status: 204,
+  })
+
+  await user.click(removeButton)
+
+  expect(fetchMock).toHaveBeenCalledWith(
+    `${apiUrl}/api/favorite`,
+    expect.objectContaining({
+      method: 'DELETE',
+      credentials: 'include',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ palette_id: 7 }),
+    }),
+  )
+
+  const registerButton = await within(cards[1]).findByRole('button', {
+    name: 'お気に入り登録',
+  })
+
+  expect(registerButton).toBeVisible()
+  expect(router.state.location.pathname).toBe('/palettes')
+  expect(router.state.location.search).toBe('?color_id=12')
+})
+
+test('お気に入り登録で401が返ったらログイン画面へ移動する', async () => {
+  const user = userEvent.setup()
+  const router = renderPalettesPage()
+
+  const list = await screen.findByRole('list', { name: '配色一覧' })
+  const cards = within(list).getAllByRole('listitem')
+
+  const registerButton = within(cards[0]).getByRole('button', {
+    name: 'お気に入り登録',
+  })
+
+  const fetchMock = vi.mocked(globalThis.fetch)
+
+  fetchMock.mockResolvedValueOnce({
+    ok: false,
+    status: 401,
+  })
+
+  await user.click(registerButton)
+
+  expect(await screen.findByRole('heading', {
+    name: 'ログイン',
+  })).toBeVisible()
+
+  expect(router.state.location.pathname).toBe('/login')
+
+  expect(router.state.location.state).toEqual({
+    returnTo: '/palettes?color_id=12',
+    favoritePaletteId: 42,
+  })
+})
+
+test.each([
+  [404, '対象の配色が見つかりませんでした。'],
+  [500, 'お気に入りに登録できませんでした。時間をおいて再度お試しください。'],
+])(
+  'お気に入り登録で%sが返ったらエラーを表示して未登録のままにする',
+  async (status, message) => {
+    const user = userEvent.setup()
+    renderPalettesPage()
+
+    const list = await screen.findByRole('list', { name: '配色一覧' })
+    const cards = within(list).getAllByRole('listitem')
+
+    const registerButton = within(cards[0]).getByRole('button', {
+      name: 'お気に入り登録',
+    })
+
+    const fetchMock = vi.mocked(globalThis.fetch)
+
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status,
+    })
+
+    await user.click(registerButton)
+
+    const alert = await screen.findByRole('alert')
+
+    expect(alert).toBeVisible()
+    expect(alert).toHaveTextContent(message)
+
+    expect(
+      within(cards[0]).getByRole('button', {
+        name: 'お気に入り登録',
+      }),
+    ).toBeVisible()
+  },
+)
+
+test.each([
+  [404, '対象の配色が見つかりませんでした。'],
+  [500, 'お気に入りを解除できませんでした。時間をおいて再度お試しください。'],
+])(
+  'お気に入り解除で%sが返ったらエラーを表示して登録済みのままにする',
+  async (status, message) => {
+    const user = userEvent.setup()
+    renderPalettesPage()
+
+    const list = await screen.findByRole('list', { name: '配色一覧' })
+    const cards = within(list).getAllByRole('listitem')
+
+    const removeButton = within(cards[1]).getByRole('button', {
+      name: 'お気に入り解除',
+    })
+
+    const fetchMock = vi.mocked(globalThis.fetch)
+
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status,
+    })
+
+    await user.click(removeButton)
+
+    const alert = await screen.findByRole('alert')
+
+    expect(alert).toBeVisible()
+    expect(alert).toHaveTextContent(message)
+
+    expect(
+      within(cards[1]).getByRole('button', {
+        name: 'お気に入り解除',
+      }),
+    ).toBeVisible()
+  },
+)
+
+test.each([
+  ['お気に入り登録', 0, 'お気に入りに登録できませんでした。時間をおいて再度お試しください。'],
+  ['お気に入り解除', 1, 'お気に入りを解除できませんでした。時間をおいて再度お試しください。'],
+])(
+  '%sの通信に失敗したらエラーを表示して元の状態を維持する',
+  async (buttonName, index, message) => {
+    const user = userEvent.setup()
+    renderPalettesPage()
+
+    const list = await screen.findByRole('list', { name: '配色一覧' })
+    const cards = within(list).getAllByRole('listitem')
+
+    const button = within(cards[index]).getByRole('button', {
+      name: buttonName,
+    })
+
+    const fetchMock = vi.mocked(globalThis.fetch)
+
+    fetchMock.mockRejectedValueOnce(new Error('通信エラー'))
+
+    await user.click(button)
+
+    const alert = await screen.findByRole('alert')
+
+    expect(alert).toBeVisible()
+    expect(alert).toHaveTextContent(message)
+
+    expect(
+      within(cards[index]).getByRole('button', {
+        name: buttonName,
+      }),
+    ).toBeVisible()
+  },
+)
+
+test('エラー通知が3秒後に消える', async () => {
+  renderPalettesPage()
+
+  const list = await screen.findByRole('list', { name: '配色一覧' })
+  const cards = within(list).getAllByRole('listitem')
+
+  const registerButton = within(cards[0]).getByRole('button', {
+    name: 'お気に入り登録',
+  })
+
+  vi.useFakeTimers()
+
+  try {
+    const fetchMock = vi.mocked(globalThis.fetch)
+
+    fetchMock.mockResolvedValueOnce({
+      ok: false,
+      status: 500,
+    })
+
+    fireEvent.click(registerButton)
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(0)
+    })
+
+    expect(screen.getByRole('alert')).toBeVisible()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(2999)
+    })
+
+    expect(screen.getByRole('alert')).toBeVisible()
+
+    await act(async () => {
+      await vi.advanceTimersByTimeAsync(1)
+    })
+
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  } finally {
+    vi.useRealTimers()
+  }
+})
+
+test('通信中は押したハートだけ無効化して連打を防止する', async () => {
+  const user = userEvent.setup()
+  renderPalettesPage()
+
+  const list = await screen.findByRole('list', { name: '配色一覧' })
+  const cards = within(list).getAllByRole('listitem')
+
+  const registerButton = within(cards[0]).getByRole('button', {
+    name: 'お気に入り登録',
+  })
+
+  const removeButton = within(cards[1]).getByRole('button', {
+    name: 'お気に入り解除',
+  })
+
+  const fetchMock = vi.mocked(globalThis.fetch)
+
+  let resolveRequest
+
+  const pendingRequest = new Promise((resolve) => {
+    resolveRequest = resolve
+  })
+
+  fetchMock.mockClear()
+  fetchMock.mockReturnValueOnce(pendingRequest)
+
+  await user.click(registerButton)
+
+  expect(registerButton).toBeDisabled()
+  expect(removeButton).toBeEnabled()
+
+  await user.click(registerButton)
+
+  expect(fetchMock).toHaveBeenCalledTimes(1)
+
+  fetchMock.mockResolvedValueOnce({
+    ok: true,
+    status: 204,
+  })
+
+  await user.click(removeButton)
+
+  expect(fetchMock).toHaveBeenCalledTimes(2)
+
+  expect(fetchMock).toHaveBeenNthCalledWith(
+    2,
+    `${apiUrl}/api/favorite`,
+    expect.objectContaining({
+      method: 'DELETE',
+      body: JSON.stringify({ palette_id: 7 }),
+    }),
+  )
+
+  await act(async () => {
+    resolveRequest({
+      ok: true,
+      status: 204,
+    })
+  })
+
+  expect(
+    within(cards[0]).getByRole('button', {
+      name: 'お気に入り解除',
+    }),
+  ).toBeEnabled()
 })
