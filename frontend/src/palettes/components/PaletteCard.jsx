@@ -51,7 +51,7 @@ export const PaletteCard = ({ palette, number, colorId }) => {
                 </div>
             </Link>
             <div className={styles.favoriteButton}>
-                <FavoriteButton />
+                <FavoriteButton favorited={palette.favorited} />
             </div>
         </div>
     );

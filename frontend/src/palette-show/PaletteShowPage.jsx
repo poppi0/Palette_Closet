@@ -118,7 +118,7 @@ export const PaletteShowPage = () => {
                         <section className={styles.ratioPanel} aria-labelledby="ratio-heading">
                             <div className={styles.ratioHeader}>
                                 <h2 id="ratio-heading">色を使う面積の目安</h2>
-                                <FavoriteButton />
+                                <FavoriteButton favorited={palette.favorited} />
                             </div>
 
                             <div className={styles.legend}>
