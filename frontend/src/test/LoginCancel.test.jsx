@@ -92,26 +92,33 @@ test('登録ページでキャンセルすると、1つ前のログインペー�
 })
 
 test.each([
-  '/palettes?color_id=12',
-  '/palettes/42?color_id=12',
-])('%sでお気に入り登録からログインをキャンセルすると、元の画面に戻り再送しない', async (returnTo) => {
+  ['/palettes?color_id=12', false, 'お気に入り登録', 'POST'],
+  ['/palettes/42?color_id=12', false, 'お気に入り登録', 'POST'],
+  ['/palettes?color_id=12', true, 'お気に入り解除', 'DELETE'],
+  ['/palettes/42?color_id=12', true, 'お気に入り解除', 'DELETE'],
+])('%s（登録済み=%s）で%sからログインをキャンセルすると、元の画面に戻り再送しない', async (returnTo, favorited, buttonName, method) => {
   const user = userEvent.setup()
   const favorite = vi.fn().mockResolvedValue({ ok: false, status: 401 })
+  let sessionActive = favorited
 
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (url, options) => {
     const path = new URL(url, 'http://localhost:3000').pathname
 
     if (path === '/api/session') {
+      if (sessionActive) return { ok: true, status: 200 }
       return { ok: false, status: 401 }
     }
     if (path === '/api/favorite') {
+      // 解除時は、配色の表示後にセッションが切れた状況を再現する
+      sessionActive = false
       return favorite(options)
     }
+    const currentPalette = { ...palette, favorited: sessionActive && favorited }
     if (path === '/api/palettes') {
-      return { ok: true, status: 200, json: async () => [palette] }
+      return { ok: true, status: 200, json: async () => [currentPalette] }
     }
     if (path === '/api/palettes/42') {
-      return { ok: true, status: 200, json: async () => palette }
+      return { ok: true, status: 200, json: async () => currentPalette }
     }
 
     throw new Error(`想定外の通信先です ${path}`)
@@ -123,16 +130,15 @@ test.each([
   )
   render(<RouterProvider router={router} />)
 
-  await user.click(await screen.findByRole('button', { name: 'お気に入り登録' }))
+  await user.click(await screen.findByRole('button', { name: buttonName }))
   const cancelButton = await screen.findByRole('button', { name: 'キャンセル' })
   expect(router.state.location.pathname).toBe('/login')
   expect(favorite).toHaveBeenCalledTimes(1)
-  expect(favorite).toHaveBeenCalledWith(expect.objectContaining({ method: 'POST' }))
+  expect(favorite).toHaveBeenCalledWith(expect.objectContaining({ method }))
 
   await user.click(cancelButton)
 
   expect(await screen.findByRole('button', { name: 'お気に入り登録' })).toBeEnabled()
   expect(router.state.location.pathname + router.state.location.search).toBe(returnTo)
-  expect(router.state.location.state?.favoritePaletteId).toBeUndefined()
   expect(favorite).toHaveBeenCalledTimes(1)
 })

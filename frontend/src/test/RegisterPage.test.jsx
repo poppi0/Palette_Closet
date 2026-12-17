@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { createMemoryRouter, MemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, expect, test, vi } from 'vitest'
+import { AppRoutes } from '../AppRoutes'
 import { RegisterPage } from '../login/RegisterPage'
 
 afterEach(() => {
@@ -42,26 +43,42 @@ test('名前が未入力なら理由が表示され、名前を入力して再�
 })
 
 test.each([
-  ['/palettes?color_id=12', '配色一覧', 42],
-  ['/palettes/42?color_id=12', '配色詳細', 42],
-  ['/palettes?color_id=12', '配色一覧', null],
-  ['/palettes/42?color_id=12', '配色詳細', null],
+  ['/palettes?color_id=12', '配色一覧'],
+  ['/palettes/42?color_id=12', '配色詳細'],
 ])(
-  '初回登録後に%sへ戻り、%sでの自動登録対象が%sになる',
-  async (returnTo, heading, favoritePaletteId) => {
+  '初回登録後に%sへ戻り、%sを表示してお気に入りを変更しない',
+  async (returnTo, heading) => {
     const user = userEvent.setup()
-    const fetchMock = vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 401 })
+    const palette = {
+      id: 42,
+      favorited: false,
+      base_color: { name: '赤', hex_code: '#FF0000' },
+      base_ratio: 55,
+      sub_color: { name: '青', hex_code: '#0000FF' },
+      sub_ratio: 30,
+      accent_color: { name: '白', hex_code: '#FFFFFF' },
+      accent_ratio: 15,
+    }
+    const fetchMock = vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+      const path = new URL(url, 'http://localhost:3000').pathname
+      if (path === '/api/session') return { ok: true, status: 200 }
+      if (path === '/api/palettes') {
+        return { ok: true, status: 200, json: async () => [palette] }
+      }
+      if (path === '/api/palettes/42') {
+        return { ok: true, status: 200, json: async () => palette }
+      }
+      throw new Error(`想定外の通信先です ${path}`)
+    })
     const onRegister = vi.fn().mockResolvedValue({ id: 1, name: 'そら' })
 
     const state = { returnTo }
-    if (favoritePaletteId !== null) state.favoritePaletteId = favoritePaletteId
 
     const router = createMemoryRouter(
       [
         { path: '/', element: <h1>トップ</h1> },
         { path: '/register', element: <RegisterPage onRegister={onRegister} /> },
-        { path: '/palettes', element: <h1>配色一覧</h1> },
-        { path: '/palettes/:id', element: <h1>配色詳細</h1> },
+        { path: '*', element: <AppRoutes /> },
       ],
       { initialEntries: [{ pathname: '/register', state }] },
     )
@@ -74,9 +91,9 @@ test.each([
 
     expect(onRegister).toHaveBeenCalledWith('そら')
     expect(await screen.findByRole('heading', { name: heading })).toBeVisible()
-    const { pathname, search, state: returnState } = router.state.location
+    expect(await screen.findByRole('button', { name: 'お気に入り登録' })).toBeEnabled()
+    const { pathname, search } = router.state.location
     expect(pathname + search).toBe(returnTo)
-    expect(returnState?.favoritePaletteId ?? null).toBe(favoritePaletteId)
     const favoriteRequests = fetchMock.mock.calls.filter(([url]) => {
       return new URL(url, 'http://localhost:3000').pathname === '/api/favorite'
     })

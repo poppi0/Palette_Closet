@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
@@ -299,7 +299,7 @@ test('ハートを押すとお気に入りを解除できる', async () => {
   ).not.toBeInTheDocument()
 })
 
-test('お気に入り登録で401が返ったらログイン画面へ移動する', async () => {
+test('お気に入り登録で401が返ったら戻り先だけを渡してログイン画面へ移動する', async () => {
   const user = userEvent.setup()
   const router = renderPaletteShowPage()
 
@@ -324,7 +324,6 @@ test('お気に入り登録で401が返ったらログイン画面へ移動す�
 
   expect(router.state.location.state).toEqual({
     returnTo: '/palettes/42?color_id=12',
-    favoritePaletteId: 42,
   })
 })
 
@@ -352,7 +351,7 @@ test('お気に入り解除で401が返ったら戻り先だけを渡してロ�
   })
 })
 
-test('解除後の再ログインで自動登録の指定がなければ、取得した状態を表示して変更しない', async () => {
+test('配色詳細を表示しただけではお気に入りを登録・解除しない', async () => {
   const favorite = vi.fn().mockResolvedValue({ ok: true, status: 204 })
   mockFavoriteRequest(favorite, true)
   renderPaletteShowPage()
@@ -360,77 +359,6 @@ test('解除後の再ログインで自動登録の指定がなければ、取�
   expect(await screen.findByRole('button', { name: 'お気に入り解除' })).toBeEnabled()
   expect(favorite).not.toHaveBeenCalled()
 })
-
-test('ログイン後に対象の配色を1回だけ自動でお気に入りに登録する', async () => {
-  const fetchMock = mockFavoriteRequest(() => ({ ok: true, status: 204 }))
-  const router = renderPaletteShowPage({
-    pathname: '/palettes/42',
-    search: '?color_id=12',
-    state: { favoritePaletteId: 42 },
-  })
-
-  expect(await screen.findByRole('button', {
-    name: 'お気に入り解除',
-  })).toBeVisible()
-
-  await waitFor(() => {
-    expect(router.state.location.state?.favoritePaletteId).toBeUndefined()
-  })
-  expect(router.state.historyAction).toBe('REPLACE')
-  expect(router.state.location.pathname).toBe('/palettes/42')
-  expect(router.state.location.search).toBe('?color_id=12')
-  expect(fetchMock).toHaveBeenCalledWith(
-    `${apiUrl}/api/favorite`,
-    expect.objectContaining({
-      method: 'POST',
-      credentials: 'include',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ palette_id: 42 }),
-    }),
-  )
-  const favoriteCalls = fetchMock.mock.calls.filter(([url]) => url === `${apiUrl}/api/favorite`)
-  expect(favoriteCalls).toHaveLength(1)
-})
-
-test.each([
-  ['500応答', () => ({ ok: false, status: 500 })],
-  ['通信エラー', () => { throw new Error('通信エラー') }],
-])(
-  '自動お気に入り登録が%sで失敗したらエラーを表示して未登録のままにする',
-  async (_failure, favoriteResponse) => {
-    const fetchMock = mockFavoriteRequest(favoriteResponse)
-    const router = renderPaletteShowPage({
-      pathname: '/palettes/42',
-      search: '?color_id=12',
-      state: { favoritePaletteId: 42 },
-    })
-
-    const alert = await screen.findByRole('alert')
-    expect(alert).toBeVisible()
-    expect(alert).toHaveTextContent('お気に入りに登録できませんでした。時間をおいて再度お試しください。')
-    expect(fetchMock).toHaveBeenCalledWith(
-      `${apiUrl}/api/favorite`,
-      expect.objectContaining({
-        method: 'POST',
-        body: JSON.stringify({ palette_id: 42 }),
-      }),
-    )
-
-    const registerButton = screen.getByRole('button', {
-      name: 'お気に入り登録',
-    })
-    expect(registerButton).toBeVisible()
-    expect(registerButton).toBeEnabled()
-    await waitFor(() => {
-      expect(router.state.location.state?.favoritePaletteId).toBeUndefined()
-    })
-    expect(router.state.historyAction).toBe('REPLACE')
-    expect(router.state.location.pathname).toBe('/palettes/42')
-    expect(router.state.location.search).toBe('?color_id=12')
-    const favoriteCalls = fetchMock.mock.calls.filter(([url]) => url === `${apiUrl}/api/favorite`)
-    expect(favoriteCalls).toHaveLength(1)
-  },
-)
 
 test.each([
   [404, '対象の配色が見つかりませんでした。'],
