@@ -3,7 +3,7 @@ import { useParams, useSearchParams } from "react-router";
 import { Header } from "../shared/Header.jsx";
 import { Footer } from "../shared/Footer.jsx";
 import { BackLink } from "../shared/BackLink.jsx";
-import { FavoriteButton } from "../shared/FavoriteButton.jsx";
+import { FavoriteButton } from "../shared/favorite/FavoriteButton.jsx";
 import styles from "./PaletteShowPage.module.css";
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";

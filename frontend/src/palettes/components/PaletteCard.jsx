@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { FavoriteButton } from "../../shared/FavoriteButton.jsx";
+import { FavoriteButton } from "../../shared/favorite/FavoriteButton.jsx";
 import styles from "./PaletteCard.module.css";
 
 export const PaletteCard = ({ palette, number, colorId }) => {
