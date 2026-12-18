@@ -4,6 +4,8 @@ import { Header } from "../shared/Header.jsx";
 import { Footer } from "../shared/Footer.jsx";
 import { BackLink } from "../shared/BackLink.jsx";
 import { FavoriteButton } from "../shared/favorite/FavoriteButton.jsx";
+import { FavoriteError } from "../shared/favorite/FavoriteError.jsx";
+import { useFavorite } from "../shared/favorite/useFavorite.js";
 import styles from "./PaletteShowPage.module.css";
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
@@ -16,6 +18,23 @@ export const PaletteShowPage = () => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
+
+
+    // 対象の配色のお気に入り状態を更新する
+    const handleFavoriteChange = (paletteId, favorited) => {
+        setPalette((prevPalette) =>
+            prevPalette?.id === paletteId
+                ? { ...prevPalette, favorited }
+                : prevPalette
+        );
+    };
+
+
+
+    // お気に入りの登録・解除処理を取得する
+    const { toggleFavorite, pendingIds, errorMessage } =
+        useFavorite(handleFavoriteChange);
+
     useEffect(() => {
         let ignore = false;
 
@@ -26,7 +45,10 @@ export const PaletteShowPage = () => {
 
             try {
                 const response = await fetch(
-                    `${apiUrl}/api/palettes/${encodeURIComponent(id)}`
+                    `${apiUrl}/api/palettes/${encodeURIComponent(id)}`,
+                    {
+                        credentials: "include",
+                    }
                 );
 
                 if (response.status === 400) {
@@ -118,7 +140,11 @@ export const PaletteShowPage = () => {
                         <section className={styles.ratioPanel} aria-labelledby="ratio-heading">
                             <div className={styles.ratioHeader}>
                                 <h2 id="ratio-heading">色を使う面積の目安</h2>
-                                <FavoriteButton favorited={palette.favorited} />
+                                <FavoriteButton
+                                    favorited={palette.favorited}
+                                    onClick={() => toggleFavorite(palette)}
+                                    disabled={pendingIds.includes(palette.id)}
+                                />
                             </div>
 
                             <div className={styles.legend}>
@@ -156,6 +182,7 @@ export const PaletteShowPage = () => {
             <Header />
 
             <main className={styles.main}>
+                <FavoriteError message={errorMessage} />
                 <div className={styles.pageHeading}>
                     <h1>配色詳細</h1>
                     {backLink}

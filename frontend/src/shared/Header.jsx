@@ -53,6 +53,7 @@ export const Header = () => {
 
             if (response.status === 204) {
                 setIsLoggedIn(false);
+                window.location.reload();
             }
         } catch {
             // 通信に失敗した場合は、ボタンの表示を維持する
