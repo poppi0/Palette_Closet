@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import { FavoriteButton } from "../../shared/favorite/FavoriteButton.jsx";
 import styles from "./PaletteCard.module.css";
 
-export const PaletteCard = ({ palette, number, colorId }) => {
+export const PaletteCard = ({ palette, number, colorId, onFavoriteClick, isPending }) => {
     return (
         <div className={styles.cardWrapper}>
             <Link
@@ -51,7 +51,11 @@ export const PaletteCard = ({ palette, number, colorId }) => {
                 </div>
             </Link>
             <div className={styles.favoriteButton}>
-                <FavoriteButton favorited={palette.favorited} />
+                <FavoriteButton
+                    favorited={palette.favorited}
+                    onClick={onFavoriteClick}
+                    disabled={isPending}
+                />
             </div>
         </div>
     );

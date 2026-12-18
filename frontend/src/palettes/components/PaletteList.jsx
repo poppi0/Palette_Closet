@@ -1,5 +1,7 @@
 import { useEffect, useState } from "react";
 import { PaletteCard } from "./PaletteCard.jsx";
+import { useFavorite } from "../../shared/favorite/useFavorite.js";
+import { FavoriteError } from "../../shared/favorite/FavoriteError.jsx";
 import styles from "./PaletteList.module.css";
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
@@ -9,13 +11,35 @@ export const PaletteList = ({ colorId }) => {
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState("");
 
+
+
+    // 対象の配色のお気に入り状態を更新する
+    const handleFavoriteChange = (paletteId, favorited) => {
+        setPalettes((prevPalettes) =>
+            prevPalettes.map((palette) =>
+                palette.id === paletteId
+                    ? { ...palette, favorited }
+                    : palette
+            )
+        );
+    };
+
+
+
+    // お気に入りの登録・解除処理を取得する
+    const { toggleFavorite, pendingIds, errorMessage } =
+        useFavorite(handleFavoriteChange);
+
     useEffect(() => {
         let ignore = false;
 
         async function loadPalettes() {
             try {
                 const response = await fetch(
-                    `${apiUrl}/api/palettes?color_id=${encodeURIComponent(colorId)}`
+                    `${apiUrl}/api/palettes?color_id=${encodeURIComponent(colorId)}`,
+                    {
+                        credentials: "include",
+                    }
                 );
 
                 if (response.status === 400 || response.status === 404) {
@@ -57,17 +81,22 @@ export const PaletteList = ({ colorId }) => {
         return <p className={styles.status}>該当する配色がありません。</p>;
     } else {
         return (
-            <ul className={styles.list} aria-label="配色一覧">
-                {palettes.map((palette, index) => (
-                    <li key={palette.id} className={styles.item}>
-                        <PaletteCard
-                            palette={palette}
-                            number={index + 1}
-                            colorId={colorId}
-                        />
-                    </li>
-                ))}
-            </ul>
+            <>
+                <FavoriteError message={errorMessage} />
+                <ul className={styles.list} aria-label="配色一覧">
+                    {palettes.map((palette, index) => (
+                        <li key={palette.id} className={styles.item}>
+                            <PaletteCard
+                                palette={palette}
+                                number={index + 1}
+                                colorId={colorId}
+                                onFavoriteClick={() => toggleFavorite(palette)}
+                                isPending={pendingIds.includes(palette.id)}
+                            />
+                        </li>
+                    ))}
+                </ul>
+            </>
         );
     }
 };
