@@ -8,7 +8,24 @@ import { Header } from '../shared/Header'
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
+
+// ページの再読み込みをモック化する
+function mockReload() {
+  const reload = vi.fn()
+
+  vi.stubGlobal('window', new Proxy(window, {
+    get(target, key) {
+      if (key === 'location') {
+        return { reload }
+      }
+      return Reflect.get(target, key, target)
+    },
+  }))
+
+  return reload
+}
 
 test('未ログインのとき、ヘッダーにログインボタンが表示される', async () => {
   vi.spyOn(globalThis, 'fetch').mockResolvedValue({
@@ -65,8 +82,9 @@ test('未ログインでログインボタンを押すと、ログイン画面�
   expect(screen.getByRole('heading', { name: 'ログイン画面' })).toBeVisible()
 })
 
-test('ログアウトボタンを押すと、ヘッダーにログインボタンが表示される', async () => {
+test('ログアウトに成功すると、ログインボタンが表示されページが再読み込みされる', async () => {
   const user = userEvent.setup()
+  const reload = mockReload()
   const fetchMock = vi.spyOn(globalThis, 'fetch')
     .mockResolvedValueOnce({
       ok: true,
@@ -97,4 +115,42 @@ test('ログアウトボタンを押すと、ヘッダーにログインボタ�
   const loginButton = await screen.findByRole('button', { name: 'ログイン' })
   expect(loginButton).toBeVisible()
   expect(screen.queryByRole('button', { name: 'ログアウト' })).not.toBeInTheDocument()
+  expect(reload).toHaveBeenCalledTimes(1)
 })
+
+test.each([
+  ['サーバーエラー', () => Promise.resolve({ ok: false, status: 500 })],
+  ['通信エラー', () => Promise.reject(new Error('通信に失敗しました'))],
+])(
+  'ログアウト時に%sが発生したらページを再読み込みしない',
+  async (_, logoutResponse) => {
+    const user = userEvent.setup()
+    const reload = mockReload()
+
+    vi.spyOn(globalThis, 'fetch')
+      .mockResolvedValueOnce({
+        ok: true,
+        status: 200,
+        json: async () => ({ id: 1, name: 'そら' }),
+      })
+      .mockImplementationOnce(logoutResponse)
+
+    render(
+      <MemoryRouter>
+        <Header />
+      </MemoryRouter>
+    )
+
+    const logoutButton = await screen.findByRole('button', {
+      name: 'ログアウト',
+    })
+
+    await user.click(logoutButton)
+
+    expect(logoutButton).toBeVisible()
+    expect(screen.queryByRole('button', {
+      name: 'ログイン',
+    })).not.toBeInTheDocument()
+    expect(reload).not.toHaveBeenCalled()
+  },
+)
