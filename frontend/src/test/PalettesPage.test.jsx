@@ -177,6 +177,17 @@ test('お気に入りの登録状態に応じてハートを表示する', async
 
 test('ハートを押すとお気に入りに登録できる', async () => {
   const user = userEvent.setup()
+  const fetchMock = vi.mocked(globalThis.fetch)
+
+  fetchMock.mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => palettes.map((palette) => ({
+      ...palette,
+      favorited: false,
+    })),
+  })
+
   const router = renderPalettesPage()
 
   const list = await screen.findByRole('list', { name: '配色一覧' })
@@ -185,8 +196,6 @@ test('ハートを押すとお気に入りに登録できる', async () => {
   const registerButton = within(cards[0]).getByRole('button', {
     name: 'お気に入り登録',
   })
-
-  const fetchMock = vi.mocked(globalThis.fetch)
 
   fetchMock.mockResolvedValueOnce({
     ok: true,
@@ -210,12 +219,28 @@ test('ハートを押すとお気に入りに登録できる', async () => {
   })
 
   expect(removeButton).toBeVisible()
+  expect(
+    within(cards[1]).getByRole('button', {
+      name: 'お気に入り登録',
+    }),
+  ).toBeVisible()
   expect(router.state.location.pathname).toBe('/palettes')
   expect(router.state.location.search).toBe('?color_id=12')
 })
 
 test('ハートを押すとお気に入りを解除できる', async () => {
   const user = userEvent.setup()
+  const fetchMock = vi.mocked(globalThis.fetch)
+
+  fetchMock.mockResolvedValue({
+    ok: true,
+    status: 200,
+    json: async () => palettes.map((palette) => ({
+      ...palette,
+      favorited: true,
+    })),
+  })
+
   const router = renderPalettesPage()
 
   const list = await screen.findByRole('list', { name: '配色一覧' })
@@ -224,8 +249,6 @@ test('ハートを押すとお気に入りを解除できる', async () => {
   const removeButton = within(cards[1]).getByRole('button', {
     name: 'お気に入り解除',
   })
-
-  const fetchMock = vi.mocked(globalThis.fetch)
 
   fetchMock.mockResolvedValueOnce({
     ok: true,
@@ -249,6 +272,11 @@ test('ハートを押すとお気に入りを解除できる', async () => {
   })
 
   expect(registerButton).toBeVisible()
+  expect(
+    within(cards[0]).getByRole('button', {
+      name: 'お気に入り解除',
+    }),
+  ).toBeVisible()
   expect(router.state.location.pathname).toBe('/palettes')
   expect(router.state.location.search).toBe('?color_id=12')
 })
