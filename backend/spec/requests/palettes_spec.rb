@@ -74,14 +74,14 @@ RSpec.describe "GET /api/palettes", type: :request do
     )
   end
 
-  it "ログイン中のユーザーが登録した配色だけfavoritedがtrueになる" do
+  it "該当割合が高い順を維持し、ログイン中のユーザーが登録した配色だけfavoritedがtrueになる" do
     alice = create(:user)
     bob = create(:user)
 
     first_palette, second_palette, third_palette =
       create_favorite_test_palettes(selected_color)
 
-    create(:favorite, user: alice, palette: first_palette)
+    create(:favorite, user: alice, palette: second_palette)
     create(:favorite, user: bob, palette: third_palette)
 
     sign_in(alice)
@@ -96,7 +96,7 @@ RSpec.describe "GET /api/palettes", type: :request do
       .to eq([ first_palette.id, second_palette.id, third_palette.id ])
 
     expect(palettes.map { |palette| palette.fetch("favorited") })
-      .to eq([ true, false, false ])
+      .to eq([ false, true, false ])
   end
 
   it "ログイン中のユーザーがお気に入りを登録していない場合はすべてfavoritedがfalseになる" do
