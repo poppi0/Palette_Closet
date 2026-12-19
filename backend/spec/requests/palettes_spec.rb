@@ -62,7 +62,7 @@ RSpec.describe "GET /api/palettes", type: :request do
       .to eq([ base_and_sub_id, base_only_id, sub_only_id, accent_only_id ])
 
     expect(palettes.map { |palette| palette.fetch("favorited") })
-      .to eq([false] * 4)
+      .to eq([ false ] * 4)
 
     expect(palettes.first).to include(
       "base_color" => { "name" => "ライトオレンジ", "hex_code" => "#E4C6A6" },
@@ -97,6 +97,27 @@ RSpec.describe "GET /api/palettes", type: :request do
 
     expect(palettes.map { |palette| palette.fetch("favorited") })
       .to eq([ true, false, false ])
+  end
+
+  it "ログイン中のユーザーがお気に入りを登録していない場合はすべてfavoritedがfalseになる" do
+    user = create(:user)
+
+    create_favorite_test_palettes(selected_color)
+
+    sign_in(user)
+
+    get "/api/session"
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch("id")).to eq(user.id)
+
+    get "/api/palettes", params: { color_id: selected_color.id }
+
+    expect(response).to have_http_status(:ok)
+
+    palettes = response.parsed_body
+
+    expect(palettes.map { |palette| palette.fetch("favorited") })
+      .to eq([ false ] * 3)
   end
 
   it "色が存在しても該当する配色がなければ空配列を返す" do
