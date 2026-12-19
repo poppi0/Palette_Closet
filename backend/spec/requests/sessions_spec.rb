@@ -18,6 +18,22 @@ RSpec.describe "ログイン状態とログアウト", type: :request do
          headers: headers, as: :json
   end
 
+  it "未ログイン時はユーザーを検索せずに401を返す" do
+    user_queries = []
+
+    record_sql = lambda do |event|
+      sql = event.payload[:sql]
+      user_queries << sql if sql.include?('FROM "users"')
+    end
+
+    ActiveSupport::Notifications.subscribed(record_sql, "sql.active_record") do
+      get "/api/session"
+    end
+
+    expect(response).to have_http_status(:unauthorized)
+    expect(user_queries).to be_empty
+  end
+
   it "ログインした人を次のリクエストでも取得でき、ログアウト後は401になる" do
     sign_in(frontend_headers)
     expect(response).to have_http_status(:ok)
