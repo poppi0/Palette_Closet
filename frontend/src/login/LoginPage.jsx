@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { Header } from "../shared/Header.jsx";
 import { signInWithGoogle } from "./signInWithGoogle.js";
 import styles from "./LoginPage.module.css";
@@ -28,6 +28,8 @@ function initializeGoogleLogin(onCredential, onReady) {
 
 export const LoginPage = ({ onRegistrationRequired }) => {
     const navigate = useNavigate();
+    const location = useLocation();
+    const returnTo = location.state?.returnTo ?? "/";
     const buttonContainer = useRef(null);
     const [buttonReady, setButtonReady] = useState(false);
     const [loginFailed, setLoginFailed] = useState(false);
@@ -45,9 +47,11 @@ export const LoginPage = ({ onRegistrationRequired }) => {
 
                 if (user.registration_required) {
                     onRegistrationRequired(response.credential);
-                    navigate("/register");
+                    navigate("/register", {
+                        state: { returnTo },
+                    });
                 } else if (user.id) {
-                    navigate("/");
+                    navigate(returnTo);
                 }
             } catch {
                 if (active) setLoginFailed(true);
@@ -70,7 +74,7 @@ export const LoginPage = ({ onRegistrationRequired }) => {
             stopWaiting?.();
             container.replaceChildren();
         };
-    }, [navigate, onRegistrationRequired]);
+    }, [navigate, onRegistrationRequired, returnTo]);
 
     return (
         <>
