@@ -4,6 +4,7 @@ import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { PaletteShowPage } from '../palette-show/PaletteShowPage'
+import { FavoriteProvider } from '../shared/favorite/FavoriteProvider'
 
 const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 
@@ -53,7 +54,14 @@ function renderPaletteShowPage(
     [
       { path: '/', element: <h1>色選択</h1> },
       { path: '/palettes', element: <h1>配色一覧</h1> },
-      { path: '/palettes/:id', element: <PaletteShowPage /> },
+      {
+        path: '/palettes/:id',
+        element: (
+          <FavoriteProvider>
+            <PaletteShowPage />
+          </FavoriteProvider>
+        ),
+      },
       { path: '/login', element: <h1>ログイン</h1> },
     ],
     { initialEntries: [initialEntry] },

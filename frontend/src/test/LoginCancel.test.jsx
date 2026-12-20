@@ -7,6 +7,7 @@ import { AppRoutes } from '../AppRoutes'
 import { LoginPage } from '../login/LoginPage'
 import { RegisterPage } from '../login/RegisterPage'
 import { PaletteShowPage } from '../palette-show/PaletteShowPage'
+import { FavoriteProvider } from '../shared/favorite/FavoriteProvider'
 
 const palette = {
   id: 42,
@@ -45,7 +46,14 @@ test('ログインをキャンセルすると同じ配色詳細に戻り、検�
 
   const router = createMemoryRouter(
     [
-      { path: '/palettes/:id', element: <PaletteShowPage /> },
+      {
+        path: '/palettes/:id',
+        element: (
+          <FavoriteProvider>
+            <PaletteShowPage />
+          </FavoriteProvider>
+        ),
+      },
       { path: '/login', element: <LoginPage /> },
       { path: '/palettes', element: <h1>配色一覧</h1> },
     ],

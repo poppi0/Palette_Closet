@@ -4,6 +4,7 @@ import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import { PalettesPage } from '../palettes/PalettesPage'
+import { FavoriteProvider } from '../shared/favorite/FavoriteProvider'
 
 const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 
@@ -61,7 +62,14 @@ function mockFavoriteRequest(favoriteResponse) {
 function renderPalettesPage() {
   const router = createMemoryRouter(
     [
-      { path: '/palettes', element: <PalettesPage /> },
+      {
+        path: '/palettes',
+        element: (
+          <FavoriteProvider>
+            <PalettesPage />
+          </FavoriteProvider>
+        ),
+      },
       { path: '/palettes/:id', element: <h1>配色詳細</h1> },
       { path: '/login', element: <h1>ログイン</h1> },
     ],
