@@ -160,3 +160,109 @@ test.each([
   })).toBeVisible()
   expect(screen.queryByRole('alert')).not.toBeInTheDocument()
 })
+
+test.each([
+  [false, 'お気に入り登録', 'お気に入り解除'],
+  [true, 'お気に入り解除', 'お気に入り登録'],
+])('一覧でfavoritedが%sの配色を操作し、詳細へ移動した後に通信が成功するとハートが切り替わる', async (favorited, beforeName, afterName) => {
+  const user = userEvent.setup()
+
+  let resolveRequest
+
+  const pendingRequest = new Promise((resolve) => {
+    resolveRequest = resolve
+  })
+
+  const favorite = mockFavoriteRequest(pendingRequest, favorited)
+  const router = renderApp('/palettes?color_id=12')
+
+  const favoriteButton = await screen.findByRole('button', {
+    name: beforeName,
+  })
+
+  await user.click(favoriteButton)
+  expect(favorite).toHaveBeenCalledTimes(1)
+
+  const detailLink = screen.getByRole('link', {
+    name: /PALETTE 01/,
+  })
+
+  await user.click(detailLink)
+
+  expect(await screen.findByRole('heading', {
+    name: '配色詳細',
+  })).toBeVisible()
+
+  expect(await screen.findByRole('button', {
+    name: beforeName,
+  })).toBeVisible()
+
+  await act(async () => {
+    resolveRequest({ ok: true, status: 204 })
+  })
+
+  expect(await screen.findByRole('button', {
+    name: afterName,
+  })).toBeVisible()
+
+  expect(screen.queryByRole('button', {
+    name: beforeName,
+  })).not.toBeInTheDocument()
+
+  expect(router.state.location.pathname).toBe('/palettes/42')
+  expect(router.state.location.search).toBe('?color_id=12')
+  expect(favorite).toHaveBeenCalledTimes(1)
+})
+
+test.each([
+  [false, 'お気に入り登録', 'お気に入り解除'],
+  [true, 'お気に入り解除', 'お気に入り登録'],
+])('詳細でfavoritedが%sの配色を操作し、一覧へ移動した後に通信が成功するとハートが切り替わる', async (favorited, beforeName, afterName) => {
+  const user = userEvent.setup()
+
+  let resolveRequest
+
+  const pendingRequest = new Promise((resolve) => {
+    resolveRequest = resolve
+  })
+
+  const favorite = mockFavoriteRequest(pendingRequest, favorited)
+  const router = renderApp('/palettes/42?color_id=12')
+
+  const favoriteButton = await screen.findByRole('button', {
+    name: beforeName,
+  })
+
+  await user.click(favoriteButton)
+  expect(favorite).toHaveBeenCalledTimes(1)
+
+  const backLink = screen.getByRole('link', {
+    name: '一覧に戻る',
+  })
+
+  await user.click(backLink)
+
+  expect(await screen.findByRole('heading', {
+    name: '配色一覧',
+  })).toBeVisible()
+
+  expect(await screen.findByRole('button', {
+    name: beforeName,
+  })).toBeVisible()
+
+  await act(async () => {
+    resolveRequest({ ok: true, status: 204 })
+  })
+
+  expect(await screen.findByRole('button', {
+    name: afterName,
+  })).toBeVisible()
+
+  expect(screen.queryByRole('button', {
+    name: beforeName,
+  })).not.toBeInTheDocument()
+
+  expect(router.state.location.pathname).toBe('/palettes')
+  expect(router.state.location.search).toBe('?color_id=12')
+  expect(favorite).toHaveBeenCalledTimes(1)
+})
