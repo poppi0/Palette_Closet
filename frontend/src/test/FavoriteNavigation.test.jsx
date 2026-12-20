@@ -381,3 +381,65 @@ test('別ユーザーでログインした後に以前の登録が成功して�
   expect(router.state.location.search).toBe('?color_id=12')
   expect(favorite).toHaveBeenCalledTimes(1)
 })
+
+test.each([
+  ['一覧', false, 'お気に入り登録', 'お気に入り解除'],
+  ['一覧', true, 'お気に入り解除', 'お気に入り登録'],
+  ['詳細', false, 'お気に入り登録', 'お気に入り解除'],
+  ['詳細', true, 'お気に入り解除', 'お気に入り登録'],
+])('%sでfavoritedが%sの配色を操作し、更新成功後に移動先の古い取得結果が届いてもハートが戻らない', async (from, favorited, beforeName, afterName) => {
+  const user = userEvent.setup()
+  const fromList = from === '一覧'
+  const listPath = '/palettes?color_id=12'
+  const detailPath = '/palettes/42?color_id=12'
+  const oldPalette = { ...palette, favorited }
+  const update = Promise.withResolvers()
+  const load = Promise.withResolvers()
+  const favorite = vi.fn(() => update.promise)
+  const loadDestination = vi.fn(() => load.promise)
+
+  vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
+    if (url === `${apiUrl}/api/session`) {
+      return { ok: true, status: 200 }
+    }
+    if (url === `${apiUrl}/api/favorite`) {
+      return favorite()
+    }
+    if (url === `${apiUrl}/api/palettes?color_id=12`) {
+      if (!fromList) return loadDestination()
+      return { ok: true, status: 200, json: async () => [{ ...oldPalette }] }
+    }
+    if (url === `${apiUrl}/api/palettes/42`) {
+      if (fromList) return loadDestination()
+      return { ok: true, status: 200, json: async () => ({ ...oldPalette }) }
+    }
+    throw new Error(`想定外の通信先です ${url}`)
+  })
+
+  const router = renderApp(fromList ? listPath : detailPath)
+  await user.click(await screen.findByRole('button', { name: beforeName }))
+  expect(favorite).toHaveBeenCalledTimes(1)
+
+  await user.click(screen.getByRole('link', {
+    name: fromList ? /PALETTE 01/ : '一覧に戻る',
+  }))
+  expect(loadDestination).toHaveBeenCalledTimes(1)
+
+  await act(async () => {
+    update.resolve({ ok: true, status: 204 })
+  })
+
+  await act(async () => {
+    load.resolve({
+      ok: true,
+      status: 200,
+      json: async () => fromList ? oldPalette : [oldPalette],
+    })
+  })
+
+  expect(await screen.findByRole('button', { name: afterName })).toBeEnabled()
+  expect(screen.queryByRole('button', { name: beforeName })).not.toBeInTheDocument()
+  const { pathname, search } = router.state.location
+  expect(pathname + search).toBe(fromList ? detailPath : listPath)
+  expect(favorite).toHaveBeenCalledTimes(1)
+})
