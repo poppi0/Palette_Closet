@@ -22,8 +22,9 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-function mockFavoriteRequest(pendingRequest) {
+function mockFavoriteRequest(pendingRequest, favorited = false) {
   const favorite = vi.fn(() => pendingRequest)
+  const currentPalette = { ...palette, favorited }
 
   vi.spyOn(globalThis, 'fetch').mockImplementation(async (url) => {
     if (url === `${apiUrl}/api/session`) {
@@ -31,11 +32,11 @@ function mockFavoriteRequest(pendingRequest) {
     }
 
     if (url === `${apiUrl}/api/palettes?color_id=12`) {
-      return { ok: true, status: 200, json: async () => [palette] }
+      return { ok: true, status: 200, json: async () => [currentPalette] }
     }
 
     if (url === `${apiUrl}/api/palettes/42`) {
-      return { ok: true, status: 200, json: async () => palette }
+      return { ok: true, status: 200, json: async () => currentPalette }
     }
 
     if (url === `${apiUrl}/api/favorite`) {
