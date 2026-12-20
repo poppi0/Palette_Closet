@@ -4,6 +4,11 @@ import { createMemoryRouter } from 'react-router'
 import { RouterProvider } from 'react-router/dom'
 import { afterEach, expect, test, vi } from 'vitest'
 import { AppRoutes } from '../AppRoutes'
+import { signInWithGoogle } from '../login/signInWithGoogle'
+
+vi.mock('../login/signInWithGoogle', () => ({
+  signInWithGoogle: vi.fn(),
+}))
 
 const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:3000'
 
@@ -19,7 +24,9 @@ const palette = {
 }
 
 afterEach(() => {
+  signInWithGoogle.mockReset()
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 function mockFavoriteRequest(pendingRequest, favorited = false) {
@@ -57,6 +64,35 @@ function renderApp(initialPath) {
 
   render(<RouterProvider router={router} />)
   return router
+}
+
+async function loginAsAnotherUser(router, returnTo) {
+  const initialize = vi.fn()
+
+  vi.stubGlobal('google', {
+    accounts: { id: { initialize, renderButton: vi.fn() } },
+  })
+
+  signInWithGoogle.mockResolvedValueOnce({
+    id: 2,
+    name: 'ひなた',
+  })
+
+  await act(async () => {
+    await router.navigate('/login', {
+      state: { returnTo },
+    })
+  })
+
+  expect(screen.getByRole('heading', {
+    name: 'ログイン',
+  })).toBeVisible()
+
+  const [options] = initialize.mock.calls[0]
+
+  await act(async () => {
+    await options.callback({ credential: 'another-user-token' })
+  })
 }
 
 test.each([
@@ -263,6 +299,85 @@ test.each([
   })).not.toBeInTheDocument()
 
   expect(router.state.location.pathname).toBe('/palettes')
+  expect(router.state.location.search).toBe('?color_id=12')
+  expect(favorite).toHaveBeenCalledTimes(1)
+})
+
+test('別ユーザーでログインすると、以前のユーザーのお気に入り状態が残らない', async () => {
+  const user = userEvent.setup()
+  const returnTo = '/palettes?color_id=12'
+
+  const favorite = mockFavoriteRequest(
+    Promise.resolve({ ok: true, status: 204 }),
+  )
+  const router = renderApp(returnTo)
+
+  const registerButton = await screen.findByRole('button', {
+    name: 'お気に入り登録',
+  })
+
+  await user.click(registerButton)
+
+  expect(await screen.findByRole('button', {
+    name: 'お気に入り解除',
+  })).toBeVisible()
+
+  await loginAsAnotherUser(router, returnTo)
+
+  expect(await screen.findByRole('button', {
+    name: 'お気に入り登録',
+  })).toBeEnabled()
+
+  expect(screen.queryByRole('button', {
+    name: 'お気に入り解除',
+  })).not.toBeInTheDocument()
+
+  expect(router.state.location.pathname).toBe('/palettes')
+  expect(router.state.location.search).toBe('?color_id=12')
+  expect(favorite).toHaveBeenCalledTimes(1)
+})
+
+test('別ユーザーでログインした後に以前の登録が成功しても、お気に入り状態が変わらない', async () => {
+  const user = userEvent.setup()
+  const returnTo = '/palettes/42?color_id=12'
+
+  let resolveRequest
+
+  const pendingRequest = new Promise((resolve) => {
+    resolveRequest = resolve
+  })
+
+  const favorite = mockFavoriteRequest(pendingRequest)
+  const router = renderApp(returnTo)
+
+  const registerButton = await screen.findByRole('button', {
+    name: 'お気に入り登録',
+  })
+
+  await user.click(registerButton)
+
+  expect(favorite).toHaveBeenCalledTimes(1)
+  expect(registerButton).toBeDisabled()
+
+  await loginAsAnotherUser(router, returnTo)
+
+  expect(await screen.findByRole('button', {
+    name: 'お気に入り登録',
+  })).toBeEnabled()
+
+  await act(async () => {
+    resolveRequest({ ok: true, status: 204 })
+  })
+
+  expect(screen.getByRole('button', {
+    name: 'お気に入り登録',
+  })).toBeEnabled()
+
+  expect(screen.queryByRole('button', {
+    name: 'お気に入り解除',
+  })).not.toBeInTheDocument()
+
+  expect(router.state.location.pathname).toBe('/palettes/42')
   expect(router.state.location.search).toBe('?color_id=12')
   expect(favorite).toHaveBeenCalledTimes(1)
 })
