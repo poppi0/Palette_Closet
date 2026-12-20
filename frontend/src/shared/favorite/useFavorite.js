@@ -1,4 +1,4 @@
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { requestFavorite } from "./favoriteApi.js";
 import { useFavoriteError } from "./useFavoriteError.js";
@@ -9,6 +9,17 @@ export const useFavorite = (onFavoriteChange) => {
     const [pendingIds, setPendingIds] = useState([]);
     const pendingRequests = useRef(new Set());
     const isRedirecting = useRef(false);
+    const isActive = useRef(true);
+
+
+
+    // 操作した画面が表示中かどうかを管理する
+    useEffect(() => {
+        isActive.current = true;
+        return () => {
+            isActive.current = false;
+        };
+    }, []);
 
 
 
@@ -45,6 +56,9 @@ export const useFavorite = (onFavoriteChange) => {
 
     // 通信結果に応じて処理を切り替える
     const handleResponse = (response, paletteId, method) => {
+        if (!isActive.current && !response.ok) {
+            return;
+        }
         if (response.status === 401) {
             redirectToLogin();
             return;
@@ -69,7 +83,9 @@ export const useFavorite = (onFavoriteChange) => {
             const response = await requestFavorite(palette.id, method);
             handleResponse(response, palette.id, method);
         } catch {
-            showError(null, method);
+            if (isActive.current) {
+                showError(null, method);
+            }
         } finally {
             finishRequest(palette.id);
         }
