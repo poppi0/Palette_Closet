@@ -20,20 +20,9 @@ export const PaletteShowPage = () => {
 
 
 
-    // 対象の配色のお気に入り状態を更新する
-    const handleFavoriteChange = (paletteId, favorited) => {
-        setPalette((prevPalette) =>
-            prevPalette?.id === paletteId
-                ? { ...prevPalette, favorited }
-                : prevPalette
-        );
-    };
-
-
-
     // お気に入りの登録・解除処理を取得する
-    const { toggleFavorite, pendingIds, errorMessage } =
-        useFavorite(handleFavoriteChange);
+    const { getFavorited, toggleFavorite, pendingIds, errorMessage } =
+        useFavorite();
 
     useEffect(() => {
         let ignore = false;
@@ -141,7 +130,7 @@ export const PaletteShowPage = () => {
                             <div className={styles.ratioHeader}>
                                 <h2 id="ratio-heading">色を使う面積の目安</h2>
                                 <FavoriteButton
-                                    favorited={palette.favorited}
+                                    favorited={getFavorited(palette)}
                                     onClick={() => toggleFavorite(palette)}
                                     disabled={pendingIds.includes(palette.id)}
                                 />

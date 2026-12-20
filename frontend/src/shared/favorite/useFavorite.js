@@ -1,10 +1,12 @@
-import { useEffect, useRef, useState } from "react";
+import { useContext, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { requestFavorite } from "./favoriteApi.js";
 import { useFavoriteError } from "./useFavoriteError.js";
-export const useFavorite = (onFavoriteChange) => {
+import { FavoriteContext } from "./FavoriteContext.js";
+export const useFavorite = () => {
     const navigate = useNavigate();
     const location = useLocation();
+    const { getFavorited, updateFavorite } = useContext(FavoriteContext);
     const { errorMessage, showError } = useFavoriteError();
     const [pendingIds, setPendingIds] = useState([]);
     const pendingRequests = useRef(new Set());
@@ -67,7 +69,7 @@ export const useFavorite = (onFavoriteChange) => {
             showError(response.status, method);
             return;
         }
-        onFavoriteChange(paletteId, method === "POST");
+        updateFavorite(paletteId, method === "POST");
     };
 
 
@@ -77,7 +79,7 @@ export const useFavorite = (onFavoriteChange) => {
         if (pendingRequests.current.has(palette.id)) {
             return;
         }
-        const method = palette.favorited ? "DELETE" : "POST";
+        const method = getFavorited(palette) ? "DELETE" : "POST";
         startRequest(palette.id);
         try {
             const response = await requestFavorite(palette.id, method);
@@ -91,6 +93,7 @@ export const useFavorite = (onFavoriteChange) => {
         }
     };
     return {
+        getFavorited,
         toggleFavorite,
         pendingIds,
         errorMessage,

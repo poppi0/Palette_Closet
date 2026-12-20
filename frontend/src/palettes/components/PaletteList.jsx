@@ -13,22 +13,9 @@ export const PaletteList = ({ colorId }) => {
 
 
 
-    // 対象の配色のお気に入り状態を更新する
-    const handleFavoriteChange = (paletteId, favorited) => {
-        setPalettes((prevPalettes) =>
-            prevPalettes.map((palette) =>
-                palette.id === paletteId
-                    ? { ...palette, favorited }
-                    : palette
-            )
-        );
-    };
-
-
-
     // お気に入りの登録・解除処理を取得する
-    const { toggleFavorite, pendingIds, errorMessage } =
-        useFavorite(handleFavoriteChange);
+    const { getFavorited, toggleFavorite, pendingIds, errorMessage } =
+        useFavorite();
 
     useEffect(() => {
         let ignore = false;
@@ -90,6 +77,7 @@ export const PaletteList = ({ colorId }) => {
                                 palette={palette}
                                 number={index + 1}
                                 colorId={colorId}
+                                favorited={getFavorited(palette)}
                                 onFavoriteClick={() => toggleFavorite(palette)}
                                 isPending={pendingIds.includes(palette.id)}
                             />
