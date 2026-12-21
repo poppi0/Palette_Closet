@@ -9,6 +9,10 @@ if (import.meta.env.PROD && dsn && isProductionHost) {
         dsn,
         environment: "production",
 
+        // 同じエラーの連続発生も記録する
+        integrations: (defaults) =>
+            defaults.filter((integration) => integration.name !== "Dedupe"),
+
         // 個人情報・通信内容の自動収集を制限
         dataCollection: {
             userInfo: false,
