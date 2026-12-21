@@ -24,6 +24,6 @@ module PaletteHelper
       accent_color: selected_color
     )
 
-    [first_palette, second_palette, third_palette]
+    [ first_palette, second_palette, third_palette ]
   end
 end
