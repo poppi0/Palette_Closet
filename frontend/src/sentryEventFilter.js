@@ -39,6 +39,10 @@ function getAppFilename(filename) {
 function getAppFrames(exception) {
     const frames = exception.stacktrace?.frames ?? [];
 
+    // エラーの発生位置が自サイトのJavaScriptでなければ除外
+    const errorFrame = frames.at(-1);
+    if (!getAppFilename(errorFrame?.filename)) return [];
+
     return frames
         .map((frame) => {
             const filename = getAppFilename(frame.filename);
