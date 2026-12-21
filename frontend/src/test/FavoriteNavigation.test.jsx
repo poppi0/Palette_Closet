@@ -539,3 +539,48 @@ test.each([
   expect(await screen.findByRole('link', { name: /PALETTE 01/ })).toBeVisible()
   expect(favorite).toHaveBeenCalledTimes(1)
 })
+
+test('初回登録とログインを続けてキャンセルすると、再送せず元の配色詳細に戻れる', async () => {
+  const user = userEvent.setup()
+  const listPath = '/palettes?color_id=12'
+  const detailPath = '/palettes/42?color_id=12'
+  const initialize = vi.fn()
+  vi.stubGlobal('google', {
+    accounts: { id: { initialize, renderButton: vi.fn() } },
+  })
+  signInWithGoogle.mockResolvedValueOnce({ registration_required: true })
+
+  const favorite = mockFavoriteRequest(Promise.resolve({ ok: false, status: 401 }))
+  const router = renderApp(listPath)
+
+  await user.click(await screen.findByRole('link', { name: /PALETTE 01/ }))
+  await user.click(await screen.findByRole('button', { name: 'お気に入り登録' }))
+  expect(await screen.findByRole('heading', { name: 'ログイン' })).toBeVisible()
+  expect(favorite).toHaveBeenCalledTimes(1)
+
+  const [options] = initialize.mock.calls[0]
+  await act(async () => {
+    await options.callback({ credential: 'test-id-token' })
+  })
+
+  expect(await screen.findByRole('heading', { name: '初回登録' })).toBeVisible()
+  await user.click(screen.getByRole('button', { name: 'キャンセル' }))
+
+  expect(await screen.findByRole('heading', { name: 'ログイン' })).toBeVisible()
+  expect(router.state.location.state).toEqual({ returnTo: detailPath })
+  await user.click(screen.getByRole('button', { name: 'キャンセル' }))
+
+  expect(await screen.findByRole('heading', { name: '配色詳細' })).toBeVisible()
+  expect(await screen.findByRole('button', { name: 'お気に入り登録' })).toBeEnabled()
+  expect(router.state.location.pathname + router.state.location.search).toBe(detailPath)
+  expect(signInWithGoogle).toHaveBeenCalledTimes(1)
+  expect(favorite).toHaveBeenCalledTimes(1)
+
+  await act(async () => {
+    await router.navigate(-1)
+  })
+
+  expect(router.state.location.pathname + router.state.location.search).toBe(listPath)
+  expect(await screen.findByRole('link', { name: /PALETTE 01/ })).toBeVisible()
+  expect(favorite).toHaveBeenCalledTimes(1)
+})
