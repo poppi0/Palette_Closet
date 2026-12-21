@@ -490,3 +490,52 @@ test.each([
   const expectedMethod = afterName === 'お気に入り登録' ? 'POST' : 'DELETE'
   expect(favoriteRequests[1][1].method).toBe(expectedMethod)
 })
+
+test.each([
+  ['ログイン', false],
+  ['初回登録', true],
+])('配色詳細でハートを押し、%s完了後に一度戻ると検索条件付きの一覧が表示される', async (_, needsRegistration) => {
+  const user = userEvent.setup()
+  const listPath = '/palettes?color_id=12'
+  const detailPath = '/palettes/42?color_id=12'
+  const initialize = vi.fn()
+  vi.stubGlobal('google', {
+    accounts: { id: { initialize, renderButton: vi.fn() } },
+  })
+
+  if (needsRegistration) {
+    signInWithGoogle.mockResolvedValueOnce({ registration_required: true })
+  }
+  signInWithGoogle.mockResolvedValueOnce({ id: 1, name: 'そら' })
+
+  const favorite = mockFavoriteRequest(Promise.resolve({ ok: false, status: 401 }))
+  const router = renderApp(listPath)
+
+  await user.click(await screen.findByRole('link', { name: /PALETTE 01/ }))
+  await user.click(await screen.findByRole('button', { name: 'お気に入り登録' }))
+  expect(await screen.findByRole('heading', { name: 'ログイン' })).toBeVisible()
+
+  const [options] = initialize.mock.calls[0]
+  await act(async () => {
+    await options.callback({ credential: 'test-id-token' })
+  })
+
+  if (needsRegistration) {
+    await user.type(await screen.findByRole('textbox', { name: '名前' }), 'そら')
+    await user.click(screen.getByRole('button', { name: '登録' }))
+  }
+
+  expect(await screen.findByRole('heading', { name: '配色詳細' })).toBeVisible()
+  expect(await screen.findByRole('button', { name: 'お気に入り登録' })).toBeEnabled()
+  expect(router.state.location.pathname + router.state.location.search).toBe(detailPath)
+  expect(favorite).toHaveBeenCalledTimes(1)
+
+  await act(async () => {
+    await router.navigate(-1)
+  })
+
+  expect(router.state.location.pathname + router.state.location.search).toBe(listPath)
+  expect(await screen.findByRole('heading', { name: '配色一覧' })).toBeVisible()
+  expect(await screen.findByRole('link', { name: /PALETTE 01/ })).toBeVisible()
+  expect(favorite).toHaveBeenCalledTimes(1)
+})
