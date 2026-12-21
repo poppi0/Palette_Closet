@@ -28,8 +28,5 @@ if (import.meta.env.PROD && dsn && isProductionHost) {
 
         // 送信前に必要な情報だけを取り出す
         beforeSend: sentryEventFilter,
-
-        // エラー検知設定と検証が完了するまで外部送信を停止
-        enabled: false,
     });
 }
