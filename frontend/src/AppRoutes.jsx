@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Navigate, Outlet, Route, Routes } from "react-router";
+import { Navigate, Outlet, Route, Routes, useLocation } from "react-router";
 import { App } from "./top/App.jsx";
 import { LoginPage } from "./login/LoginPage.jsx";
 import { RegisterPage } from "./login/RegisterPage.jsx";
@@ -9,6 +9,7 @@ import { PaletteShowPage } from "./palette-show/PaletteShowPage.jsx";
 import { FavoriteProvider } from "./shared/favorite/FavoriteProvider.jsx";
 
 export const AppRoutes = () => {
+    const location = useLocation();
     const [idToken, setIdToken] = useState(null);
 
     function handleRegister(name) {
@@ -21,7 +22,17 @@ export const AppRoutes = () => {
             <Route path="/login" element={<LoginPage onRegistrationRequired={setIdToken} />} />
             <Route
                 path="/register"
-                element={idToken ? <RegisterPage onRegister={handleRegister} /> : <Navigate to="/login" replace />}
+                element={
+                    idToken ? (
+                        <RegisterPage onRegister={handleRegister} />
+                    ) : (
+                        <Navigate
+                            to="/login"
+                            replace
+                            state={location.state}
+                        />
+                    )
+                }
             />
             <Route
                 element={
