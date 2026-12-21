@@ -443,3 +443,50 @@ test.each([
   expect(pathname + search).toBe(fromList ? detailPath : listPath)
   expect(favorite).toHaveBeenCalledTimes(1)
 })
+
+test.each([
+  ['一覧', false, 'お気に入り登録', 204, 'お気に入り解除'],
+  ['一覧', true, 'お気に入り解除', 500, 'お気に入り解除'],
+  ['詳細', false, 'お気に入り登録', 500, 'お気に入り登録'],
+  ['詳細', true, 'お気に入り解除', 204, 'お気に入り登録'],
+])('%sでfavoritedが%sの配色を操作すると、移動先の「%s」は通信中は押せず、%sの応答後に再操作できる', async (from, favorited, beforeName, status, afterName) => {
+  const user = userEvent.setup()
+  const fromList = from === '一覧'
+  const update = Promise.withResolvers()
+  const favorite = mockFavoriteRequest(update.promise, favorited)
+
+  renderApp(fromList ? '/palettes?color_id=12' : '/palettes/42?color_id=12')
+
+  await user.click(await screen.findByRole('button', { name: beforeName }))
+  expect(favorite).toHaveBeenCalledTimes(1)
+
+  await user.click(screen.getByRole('link', {
+    name: fromList ? /PALETTE 01/ : '一覧に戻る',
+  }))
+
+  expect(await screen.findByRole('heading', {
+    name: fromList ? '配色詳細' : '配色一覧',
+  })).toBeVisible()
+
+  const button = await screen.findByRole('button', { name: beforeName })
+  await user.click(button)
+  expect(favorite).toHaveBeenCalledTimes(1)
+  expect(button).toBeDisabled()
+
+  await act(async () => {
+    update.resolve({ ok: status === 204, status })
+  })
+
+  const buttonAfterResponse = await screen.findByRole('button', { name: afterName })
+  expect(buttonAfterResponse).toBeEnabled()
+  expect(favorite).toHaveBeenCalledTimes(1)
+
+  await user.click(buttonAfterResponse)
+  expect(favorite).toHaveBeenCalledTimes(2)
+
+  const favoriteRequests = vi.mocked(globalThis.fetch).mock.calls.filter(
+    ([url]) => url === `${apiUrl}/api/favorite`,
+  )
+  const expectedMethod = afterName === 'お気に入り登録' ? 'POST' : 'DELETE'
+  expect(favoriteRequests[1][1].method).toBe(expectedMethod)
+})
