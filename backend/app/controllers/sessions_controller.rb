@@ -1,9 +1,8 @@
 class SessionsController < ApplicationController
   def show
-    user = User.find_by(id: session[:user_id])
-    return head :unauthorized unless user
+    return head :unauthorized unless current_user
 
-    render json: { id: user.id, name: user.name }
+    render json: { id: current_user.id, name: current_user.name }
   end
 
   def destroy

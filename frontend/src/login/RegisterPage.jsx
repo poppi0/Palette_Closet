@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate } from "react-router";
+import { useLocation, useNavigate } from "react-router";
 import { Header } from "../shared/Header.jsx";
 import styles from "./RegisterPage.module.css";
 
@@ -15,6 +15,8 @@ function getRegistrationErrorMessage(error) {
 
 export const RegisterPage = ({ onRegister }) => {
     const navigate = useNavigate();
+    const location = useLocation();
+    const returnTo = location.state?.returnTo;
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
 
@@ -39,7 +41,9 @@ export const RegisterPage = ({ onRegister }) => {
             }
 
             if (form.isConnected) {
-                navigate("/");
+                navigate(returnTo ?? "/", {
+                    replace: Boolean(returnTo),
+                });
             }
         } catch (error) {
             if (!form.isConnected) return;

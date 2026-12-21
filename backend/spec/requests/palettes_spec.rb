@@ -1,6 +1,11 @@
 require "rails_helper"
+require_relative "../support/sign_in_helper"
+require_relative "../support/palette_helper"
 
 RSpec.describe "GET /api/palettes", type: :request do
+  include SignInHelper
+  include PaletteHelper
+
   let(:selected_color) { FactoryBot.create(:light_orange) }
 
   it "同じ分類名の色を含む配色を、該当割合が高い順に1件ずつ返す" do
@@ -56,6 +61,9 @@ RSpec.describe "GET /api/palettes", type: :request do
     expect(palettes.map { |palette| palette.fetch("id") })
       .to eq([ base_and_sub_id, base_only_id, sub_only_id, accent_only_id ])
 
+    expect(palettes.map { |palette| palette.fetch("favorited") })
+      .to eq([ false ] * 4)
+
     expect(palettes.first).to include(
       "base_color" => { "name" => "ライトオレンジ", "hex_code" => "#E4C6A6" },
       "base_ratio" => 55,
@@ -64,6 +72,52 @@ RSpec.describe "GET /api/palettes", type: :request do
       "accent_color" => { "name" => "ダルオレンジ", "hex_code" => "#8E775D" },
       "accent_ratio" => 15
     )
+  end
+
+  it "該当割合が高い順を維持し、ログイン中のユーザーが登録した配色だけfavoritedがtrueになる" do
+    alice = create(:user)
+    bob = create(:user)
+
+    first_palette, second_palette, third_palette =
+      create_favorite_test_palettes(selected_color)
+
+    create(:favorite, user: alice, palette: second_palette)
+    create(:favorite, user: bob, palette: third_palette)
+
+    sign_in(alice)
+
+    get "/api/palettes", params: { color_id: selected_color.id }
+
+    expect(response).to have_http_status(:ok)
+
+    palettes = response.parsed_body
+
+    expect(palettes.map { |palette| palette.fetch("id") })
+      .to eq([ first_palette.id, second_palette.id, third_palette.id ])
+
+    expect(palettes.map { |palette| palette.fetch("favorited") })
+      .to eq([ false, true, false ])
+  end
+
+  it "ログイン中のユーザーがお気に入りを登録していない場合はすべてfavoritedがfalseになる" do
+    user = create(:user)
+
+    create_favorite_test_palettes(selected_color)
+
+    sign_in(user)
+
+    get "/api/session"
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body.fetch("id")).to eq(user.id)
+
+    get "/api/palettes", params: { color_id: selected_color.id }
+
+    expect(response).to have_http_status(:ok)
+
+    palettes = response.parsed_body
+
+    expect(palettes.map { |palette| palette.fetch("favorited") })
+      .to eq([ false ] * 3)
   end
 
   it "色が存在しても該当する配色がなければ空配列を返す" do

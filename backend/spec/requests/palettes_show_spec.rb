@@ -1,6 +1,9 @@
 require "rails_helper"
+require_relative "../support/sign_in_helper"
 
 RSpec.describe "GET /api/palettes/:id", type: :request do
+  include SignInHelper
+
   it "指定した配色の3色と面積比率を返す" do
     first_palette = FactoryBot.create(:palette)
 
@@ -22,8 +25,49 @@ RSpec.describe "GET /api/palettes/:id", type: :request do
       "sub_color" => { "name" => "青", "hex_code" => "#0000FF" },
       "sub_ratio" => 30,
       "accent_color" => { "name" => "白", "hex_code" => "#FFFFFF" },
-      "accent_ratio" => 15
+      "accent_ratio" => 15,
+      "favorited" => false
     )
+  end
+
+  it "お気に入りに登録済みならfavoritedがtrueになる" do
+    user = create(:user)
+    palette = create(:palette)
+    create(:favorite, user: user, palette: palette)
+
+    sign_in(user)
+
+    get "/api/palettes/#{palette.id}"
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body["favorited"]).to eq(true)
+  end
+
+  it "お気に入りに未登録ならfavoritedがfalseになる" do
+    user = create(:user)
+    palette = create(:palette)
+
+    sign_in(user)
+
+    get "/api/palettes/#{palette.id}"
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body["favorited"]).to eq(false)
+  end
+
+  it "別のユーザーだけが登録している場合はfavoritedがfalseになる" do
+    alice = create(:user)
+    bob = create(:user)
+    palette = create(:palette)
+
+    create(:favorite, user: bob, palette: palette)
+
+    sign_in(alice)
+
+    get "/api/palettes/#{palette.id}"
+
+    expect(response).to have_http_status(:ok)
+    expect(response.parsed_body["favorited"]).to eq(false)
   end
 
   it "配色IDに数字以外が含まれていれば400を返す" do

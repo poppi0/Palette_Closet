@@ -1,19 +1,13 @@
 require "rails_helper"
+require_relative "../support/sign_in_helper"
 
 RSpec.describe "お気に入りの登録と解除", type: :request do
+  include SignInHelper
+
   let(:headers) { { "Origin" => "http://localhost:5173" } }
   let(:palette) { create(:palette) }
   let(:alice) { create(:user) }
   let(:bob) { create(:user) }
-
-  # Googleの確認を差し替えて、実際のログインAPIでログインする
-  def sign_in(user)
-    allow(ENV).to receive(:[]).and_call_original
-    allow(ENV).to receive(:[]).with("GOOGLE_CLIENT_ID").and_return("test-client-id")
-    allow(Google::Auth::IDTokens).to receive(:verify_oidc)
-      .and_return({ "sub" => user.google_sub, "exp" => 1.hour.from_now.to_i })
-    post "/api/auth/google", params: { id_token: "test-token" }, headers: headers, as: :json
-  end
 
   it "ログインしていないと登録できない" do
     post "/api/favorite", params: { palette_id: palette.id }, headers: headers, as: :json

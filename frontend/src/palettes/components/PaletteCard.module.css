@@ -37,6 +37,13 @@
 }
 
 /* カード固有の配置・装飾はここから */
+.cardWrapper {
+    position: relative;
+    display: flex;
+    flex: 1;
+    min-width: 0;
+}
+
 .card {
     display: grid;
     flex: 1;
@@ -53,11 +60,18 @@
 
 .cardNumber {
     grid-column: 1 / -1;
+    padding-right: 3rem;
     padding-bottom: 1.25rem;
     color: #72746f;
     font-size: 0.6875rem;
     font-weight: 700;
     letter-spacing: 0.06em;
+}
+
+.favoriteButton {
+    position: absolute;
+    top: 1rem;
+    right: 1rem;
 }
 
 .legend {
