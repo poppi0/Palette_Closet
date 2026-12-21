@@ -36,6 +36,7 @@ export const useFavorite = () => {
         }
         isRedirecting.current = true;
         navigate("/login", {
+            replace: true,
             state: {
                 returnTo: location.pathname + location.search,
             },

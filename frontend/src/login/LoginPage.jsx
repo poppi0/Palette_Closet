@@ -29,7 +29,7 @@ function initializeGoogleLogin(onCredential, onReady) {
 export const LoginPage = ({ onRegistrationRequired }) => {
     const navigate = useNavigate();
     const location = useLocation();
-    const returnTo = location.state?.returnTo ?? "/";
+    const returnTo = location.state?.returnTo;
     const buttonContainer = useRef(null);
     const [buttonReady, setButtonReady] = useState(false);
     const [loginFailed, setLoginFailed] = useState(false);
@@ -48,10 +48,13 @@ export const LoginPage = ({ onRegistrationRequired }) => {
                 if (user.registration_required) {
                     onRegistrationRequired(response.credential);
                     navigate("/register", {
-                        state: { returnTo },
+                        replace: Boolean(returnTo),
+                        state: returnTo ? { returnTo } : null,
                     });
                 } else if (user.id) {
-                    navigate(returnTo);
+                    navigate(returnTo ?? "/", {
+                        replace: Boolean(returnTo),
+                    });
                 }
             } catch {
                 if (active) setLoginFailed(true);

@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useMatch, useNavigate } from "react-router";
+import { Link, useLocation, useMatch, useNavigate } from "react-router";
 import styles from "./Header.module.css";
 
 const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
@@ -7,6 +7,8 @@ const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:3000";
 export const Header = () => {
     const [isLoggedIn, setIsLoggedIn] = useState(null);
     const navigate = useNavigate();
+    const location = useLocation();
+    const returnTo = location.state?.returnTo;
     const isLoginPage = useMatch("/login") !== null;
     const isRegisterPage = useMatch("/register") !== null;
     const showCancel = isLoginPage || isRegisterPage;
@@ -39,6 +41,24 @@ export const Header = () => {
         };
     }, []);
 
+    // 認証をキャンセルして元の画面へ戻る
+    function handleCancel() {
+        if (!returnTo) {
+            navigate(-1);
+            return;
+        }
+        if (isRegisterPage) {
+            navigate("/login", {
+                replace: true,
+                state: { returnTo },
+            });
+            return;
+        }
+        navigate(returnTo, { replace: true });
+    }
+
+
+
     async function handleClick() {
         if (!isLoggedIn) {
             navigate("/login");
@@ -64,7 +84,7 @@ export const Header = () => {
         <header className={styles.header}>
             <Link to="/" className={styles.logo}>Palette Closet</Link>
             {showCancel && (
-                <button type="button" onClick={() => navigate(-1)}>
+                <button type="button" onClick={handleCancel}>
                     キャンセル
                 </button>
             )}

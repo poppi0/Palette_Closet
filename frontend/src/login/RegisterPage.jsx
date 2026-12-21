@@ -16,7 +16,7 @@ function getRegistrationErrorMessage(error) {
 export const RegisterPage = ({ onRegister }) => {
     const navigate = useNavigate();
     const location = useLocation();
-    const returnTo = location.state?.returnTo ?? "/";
+    const returnTo = location.state?.returnTo;
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [errorMessage, setErrorMessage] = useState("");
 
@@ -41,7 +41,9 @@ export const RegisterPage = ({ onRegister }) => {
             }
 
             if (form.isConnected) {
-                navigate(returnTo);
+                navigate(returnTo ?? "/", {
+                    replace: Boolean(returnTo),
+                });
             }
         } catch (error) {
             if (!form.isConnected) return;
