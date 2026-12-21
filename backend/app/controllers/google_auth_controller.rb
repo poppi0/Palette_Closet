@@ -1,15 +1,19 @@
 class GoogleAuthController < ApplicationController
+  class KeyFetchError < StandardError; end
+  class MissingClientIdError < StandardError; end
+
   rescue_from Google::Auth::IDTokens::VerificationError do
     head :unauthorized
   end
 
   rescue_from Google::Auth::IDTokens::KeySourceError do
-    head :service_unavailable
+    report_service_unavailable(KeyFetchError.new)
   end
 
   def create
     client_id = ENV["GOOGLE_CLIENT_ID"]
-    return head :service_unavailable if client_id.blank?
+
+    return report_service_unavailable(MissingClientIdError.new) if client_id.blank?
 
     body = request.request_parameters
     result = GoogleSignIn.call(
@@ -22,6 +26,11 @@ class GoogleAuthController < ApplicationController
   end
 
   private
+
+  def report_service_unavailable(error)
+    Sentry.capture_exception(error)
+    head :service_unavailable
+  end
 
   def render_result(result)
     case result
