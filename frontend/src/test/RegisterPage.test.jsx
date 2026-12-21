@@ -100,3 +100,25 @@ test.each([
     expect(favoriteRequests).toHaveLength(0)
   },
 )
+
+test.each([
+  '/palettes?color_id=12',
+  '/palettes/42?color_id=12',
+])(
+  '初回登録画面の再読み込み後、戻り先%sを保持してログイン画面に移る',
+  async (returnTo) => {
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({ ok: false, status: 401 })
+
+    const router = createMemoryRouter(
+      [{ path: '*', element: <AppRoutes /> }],
+      { initialEntries: [{ pathname: '/register', state: { returnTo } }] },
+    )
+
+    render(<RouterProvider router={router} />)
+
+    expect(await screen.findByRole('heading', { name: 'ログイン' })).toBeVisible()
+    expect(router.state.location.pathname).toBe('/login')
+    expect(router.state.historyAction).toBe('REPLACE')
+    expect(router.state.location.state).toEqual({ returnTo })
+  },
+)
